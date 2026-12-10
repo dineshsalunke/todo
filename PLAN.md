@@ -10,6 +10,7 @@ A todo REST API in Go, built with go-kit. Work is planned up front, then deliver
 | Service toolkit | go-kit (endpoints, transports, middleware) | decided |
 | Database | SQLite | decided |
 | Cache and rate limiting | Valkey | decided |
+| File storage (attachments) | behind an interface; local disk or S3-compatible | to decide |
 | Job queue (side effects: notifications etc.) | lightweight, adds no infra beyond SQLite/Valkey | research spike |
 | Auth | JWT for users, API keys for integrations | decided |
 | Logs | structured logs | decided |

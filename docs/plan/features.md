@@ -19,6 +19,15 @@ Agreed in the v1 brainstorm. **M1** is the first build milestone. **Later** is p
 - Create, read, update and delete projects. A todo can belong to a project.
 - Soft delete, same as todos. Still to decide what happens to a project's todos when it is deleted.
 
+### Checklists
+- Every todo can have a checklist: a list of items, each with text and a done flag.
+- Add, edit, check, uncheck, reorder and delete items.
+
+### Attachments (media)
+- Attach files to a todo: images, videos, documents and other files.
+- List, download and delete a todo's attachments.
+- File contents are kept in file storage, not in SQLite. SQLite keeps only the details (name, type, size, owner).
+
 ### Sharing
 - The owner can share a private todo with other users.
 - The owner can see who a todo is shared with and stop sharing it.
@@ -64,5 +73,11 @@ Agreed in the v1 brainstorm. **M1** is the first build milestone. **Later** is p
 - Sharing: can whole projects be shared too, or only single todos?
 - Sharing: who can it be shared with? Any user, found by email?
 - Sharing: does it belong in M1 or later?
+- Checklists: can checklist items have their own due dates, or just text and done?
+- Attachments: where are files stored? Local disk behind an interface (simple, M1), or S3-compatible storage such as MinIO (one more service to run)?
+- Attachments: size limit per file, and which file types are allowed?
+- Attachments: upload through the API, or through pre-signed upload links?
+- Attachments: do we need image thumbnails or video previews (a job-queue task)?
+- Checklists and attachments: in M1 or later?
 - Deleting a project: soft delete its todos too, or detach them?
 - Which reminder lead times: at the due time only, or configurable (for example, 1 hour before)?
