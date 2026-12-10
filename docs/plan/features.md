@@ -1,0 +1,60 @@
+# Features
+
+Agreed in the v1 brainstorm. **M1** is the first build milestone. **Later** is planned but not in M1. **Note** means an idea kept for later, not yet planned.
+
+## M1: must have
+
+### Accounts and access
+- Sign up and log in with email and password. Passwords are hashed.
+- JWT access tokens for users.
+- API keys for third-party integrations. A user can create, list and revoke their own keys.
+- Every todo and project belongs to one user. Users only see their own data.
+
+### Todos
+- Create, read, update and delete todos. Mark a todo done or not done.
+- **Soft delete.** A deleted todo is hidden from normal reads but kept in the database.
+- Fields: title, description, due date, done flag, project. Priority still to confirm.
+
+### Projects
+- Create, read, update and delete projects. A todo can belong to a project.
+- Soft delete, same as todos. Still to decide what happens to a project's todos when it is deleted.
+
+### Finding todos
+- **Filter:** by project, done state and due date range.
+- **Sort:** by due date, created date and updated date.
+- **Search:** on title and description.
+- **Cursor pagination** on every list endpoint.
+
+### Due-date reminders
+- Send a reminder when a todo comes due.
+- Built on a **notifier abstraction** (one interface, many channels), so new channels can be added later.
+- M1 channels: **webhook** and **log**.
+- Run through the job queue (see the job queue research spike).
+
+### Caching and rate limiting (Valkey)
+- Cache hot reads.
+- Rate limit per user and per API key.
+
+### Operations
+- Health check (liveness) and readiness check (checks SQLite and Valkey).
+- Structured logs with request IDs.
+- Distributed tracing with spans.
+- Lightweight metrics. Research alternatives to Prometheus.
+
+## Later
+
+- **Recurring todos**, daily and weekly. Good to have, not in M1.
+
+## Notes (not planned yet)
+
+- Idempotency keys on create.
+- ETags and conditional requests.
+- Bulk operations.
+
+## Still to decide
+
+- Priority field on todos: yes or no?
+- Tags, in addition to projects?
+- Sharing projects between users: out for v1?
+- Deleting a project: soft delete its todos too, or detach them?
+- Which reminder lead times: at the due time only, or configurable (for example, 1 hour before)?
