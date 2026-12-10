@@ -8,7 +8,7 @@ Agreed in the v1 brainstorm. **M1** is the first build milestone. **Later** is p
 - Sign up and log in with email and password. Passwords are hashed.
 - JWT access tokens for users.
 - API keys for third-party integrations. A user can create, list and revoke their own keys.
-- Every todo and project belongs to one user. Users only see their own data.
+- Every todo and project has one owner. Todos are private by default: only the owner sees them, unless shared.
 
 ### Todos
 - Create, read, update and delete todos. Mark a todo done or not done.
@@ -18,6 +18,11 @@ Agreed in the v1 brainstorm. **M1** is the first build milestone. **Later** is p
 ### Projects
 - Create, read, update and delete projects. A todo can belong to a project.
 - Soft delete, same as todos. Still to decide what happens to a project's todos when it is deleted.
+
+### Sharing
+- The owner can share a private todo with other users.
+- The owner can see who a todo is shared with and stop sharing it.
+- Shared todos show up for the people they are shared with.
 
 ### Finding todos
 - **Filter:** by project, done state and due date range.
@@ -55,6 +60,9 @@ Agreed in the v1 brainstorm. **M1** is the first build milestone. **Later** is p
 
 - Priority field on todos: yes or no?
 - Tags, in addition to projects?
-- Sharing projects between users: out for v1?
+- Sharing: view only, or can people it is shared with also edit and mark it done?
+- Sharing: can whole projects be shared too, or only single todos?
+- Sharing: who can it be shared with? Any user, found by email?
+- Sharing: does it belong in M1 or later?
 - Deleting a project: soft delete its todos too, or detach them?
 - Which reminder lead times: at the due time only, or configurable (for example, 1 hour before)?
