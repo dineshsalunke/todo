@@ -85,5 +85,4 @@ loadtest/                  k6 scripts
 ## Open questions
 
 - Rate-limit and k6 target numbers (RPS, p95): proposed defaults, to be confirmed.
-- One shared CNPG cluster (default) or a cluster per service.
-- Feature details still to decide: see "Still to decide" in docs/plan/features.md.
+- Cluster per service instead of one shared CNPG cluster: revisit after v1.

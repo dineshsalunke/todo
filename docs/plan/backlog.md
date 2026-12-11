@@ -6,14 +6,15 @@ Stories are in [stories.md](stories.md). Architecture is in [platform.md](platfo
 
 **Service tags.** Each slice names the services it touches: `edge`, `identity`, `todo`, `notification`, `media`, `thumbnailer`. Stateless services run 2+ replicas, so every slice must be safe with several replicas and backward-compatible migrations (see platform.md).
 
-**Flagged slices** (scope changed by the architecture; not re-planned here): S01, S03, S05, S14, S15, S16, S17, S18, S19, S20, S21, S24, S28, S29, S32, S33, S34. The reasons are in the notes under the tables.
+**Flagged slices** (scope changed by the architecture; not re-planned here): S01, S01b, S03, S05, S14, S15, S16, S17, S18, S19, S20, S21, S24, S28, S29, S32, S33, S34. The reasons are in the notes under the tables.
 
 ## M1 Core
 
 | # | Slice | Stories | Depends on |
 |---|---|---|---|
-| S01 | **Monorepo walking skeleton** (edge + one domain service, `identity`): one `go.mod`, `pkg/` shared libs, buf + oapi-codegen wiring, k3d cluster with Tilt, Kustomize base and local overlay, CNPG operator and cluster (one database and role per service) with goose migrate Job, Valkey and SeaweedFS via Helm, NetworkPolicies, edge → identity gRPC call, per-service liveness and readiness, request IDs, JSON logs, CI. No docker compose. Includes the spikes: pgx behind PgBouncer, CNPG `Database` resources, backup and restore on SeaweedFS | US-23, US-24 | design phase |
-| S02 | Sign up | US-01 | S01 |
+| S01 | **Local platform**: k3d cluster with Tilt, Kustomize base and local overlay, Traefik ingress, CNPG operator and one shared cluster with `Database` resources (one database and role per service), Valkey and SeaweedFS via Helm, cert-manager, Barman Cloud backup and restore on SeaweedFS, NetworkPolicies. No docker compose. Includes the spikes: CNPG `Database` resources, backup and restore on SeaweedFS | none (platform only) | design phase |
+| S01b | **Walking skeleton** (edge + one domain service, `identity`): one `go.mod`, `pkg/` shared libs, buf + oapi-codegen wiring, goose migrate Job, edge → identity gRPC call, per-service liveness and readiness, request IDs, JSON logs, CI. Includes the spike: pgx behind PgBouncer (Pooler) | US-23, US-24 | S01 |
+| S02 | Sign up | US-01 | S01b |
 | S03 | Log in, plus JWT auth middleware | US-02 | S02 |
 | S04 | Refresh tokens (rotation, reuse detection) and log out | US-02a | S03 |
 | S05 | API keys: create, list, revoke, and auth by key | US-03 | S03 |
@@ -76,7 +77,7 @@ The reminders lane (S15, S16, S17) starts once S07 and S08 are in. Tracing and m
 
 Services and scope changes the split and the new stack bring. Each slice keeps its stories; the owner of a slice should confirm the scope when it is picked up.
 
-- **S01** grows from "one service" to the whole platform skeleton (see the table). It may need splitting into stage sub-issues or two slices; the supervisor decides.
+- **S01 and S01b** replace the old single walking-skeleton slice. S01 is the cluster and its dependencies (no Go service code); S01b is the monorepo, shared libraries and the first edge → identity call. Other slices still depend on "S01" in the sense of the platform, but their first build dependency is S01b.
 - **S03 Log in and JWT middleware** (`edge`, `identity`): the JWT is signed in identity and validated in the edge. Auth middleware lives in the edge, not in each service.
 - **S05 API keys** (`edge`, `identity`): auth by key is an edge call to identity `ValidateAPIKey` on every request, so a revoked key stops at once.
 - **S14 Search** (`todo`): Postgres full-text instead of FTS5; must combine with filters, sort and keyset cursors.

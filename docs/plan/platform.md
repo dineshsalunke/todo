@@ -76,7 +76,7 @@ CloudNativePG (CNPG) operator v1.31.0, chart `cloudnative-pg` 0.30.0, both relea
 - Connection pooling: a CNPG `Pooler` (PgBouncer) in front of each service's database, transaction mode [verified that Pooler exists]. Caveat [inferred]: River's notifier uses LISTEN/NOTIFY, which transaction pooling breaks. River connects straight to the cluster's `rw` service; request traffic goes through the pooler. With pgx, use a mode that works with PgBouncer's prepared statements.
 
 **Schema and queries**
-- Driver `pgx` v5.11.0 [verified]; plain SQL (sqlc or hand-written, decided at S01).
+- Driver `pgx` v5.11.0 [verified]; plain SQL (sqlc or hand-written, decided at S01b).
 - Search (US-17): generated `tsvector` column on title and description plus a GIN index, queried with `websearch_to_tsquery`. Replaces FTS5. Must combine with filters, sort and keyset cursors. [inferred]
 - Cursor paging (US-18): keyset on (sort field, id).
 - Soft delete and project cascade run in one transaction, as before.
@@ -126,7 +126,7 @@ features/<area>/            Gherkin
 loadtest/                   k6
 ```
 - **OpenAPI codegen:** `oapi-codegen` v2.9.0 [verified], strict server on `net/http`. No go-kit template exists. The generated strict interface is implemented by thin methods that call go-kit endpoints, which call the gRPC clients.
-- **Proto codegen:** `buf`; commit the stubs or generate in CI (choose in S01).
+- **Proto codegen:** `buf`; commit the stubs or generate in CI (choose in S01b).
 - **Docker:** one multi-stage Dockerfile parameterised by service; thumbnailer adds ffmpeg.
 - Domain code never imports another service's `internal`.
 
@@ -147,6 +147,6 @@ Decided because MinIO CE is archived (2026-04-24, last release 2025-10-15 [verif
 
 ## 6. Still open
 - Rate-limit and k6 target numbers: provisional, supervisor proposes defaults.
-- One shared CNPG cluster (default) or a cluster per service: confirm.
+- Cluster per service instead of one shared cluster: revisit after v1 (v1 uses one shared cluster).
 - Instances per cluster in k3d (1 or 2).
-- Spikes before the build slices: Barman backup and restore on SeaweedFS, SeaweedFS presigned links, `Database` CRD and PgBouncer plus pgx behaviour.
+- Spikes: Barman backup and restore on SeaweedFS and the `Database` resources (S01); PgBouncer plus pgx behaviour (S01b); SeaweedFS presigned links (S29).
