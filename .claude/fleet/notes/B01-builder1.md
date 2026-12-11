@@ -32,3 +32,8 @@
 - Finding: the Barman plugin requires cert-manager and CNPG >= 1.30 (installation.mdx), so cert-manager gets its own doc and ordering is cert-manager, CNPG, plugin, then Cluster.
 - Unverified: nothing run on a cluster; SeaweedFS endpoint host in the ObjectStore example is a placeholder; pooler-vs-direct service for migrations is [inferred].
 - Next: batch 3 per coordinator: OpenAPI 3 spec authoring, buf+protobuf+grpc-go, DBML, go-kit.
+
+## Batch 3 item 1: OpenAPI done
+- languages/openapi.md (OAS, 16 rules) + detection committed as de97353. Sources: OAI spec 4f86429 (3.1.1, 3.0.4), Zalando guidelines (pagination, errors), oapi-codegen v2.9.0 README (3.1 supported, not run), RFC 9457.
+- Unverified: no spec linter installed; 3.1.1 choice inferred from README; X-API-Key header name is a placeholder.
+- buf repo cloned in scratchpad r/buf (docs not in it; buf.build-docs repo does not exist, use buf.build docs via web or buf repo's README/private/ tests). Next: buf + protobuf + grpc-go, then DBML, go-kit.
