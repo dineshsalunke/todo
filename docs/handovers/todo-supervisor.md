@@ -20,7 +20,7 @@ Plan a multi-user todo API (Go, go-kit, Valkey, MinIO, k8s microservices), build
 
 ## In progress
 - Architecture decisions recorded on the board (split confirmed, gRPC, monorepo, Kustomize, Docker local / Helm deploy for Valkey+MinIO). Added to R03 brief, but NOT delivered to the platform worker: SendMessage to todo-platform failed (not reachable) and `fleet status` showed no worker rows yet. FIRST STEP after resume: run `fleet status`/ListAgents, then SendMessage the platform worker: "Re-read your brief .claude/fleet/briefs/R03-platform.md — user decisions section added." Also check the other 4 workers registered and started.
-- Still open: database, gateway (platform worker recommends).
+- Database DECIDED by user: SQLite per service (in board + R03 brief). Still open: gateway (platform worker recommends).
 
 ## Uncommitted
 - PRODUCT.md (claimed by A01), .claude/fleet/ (consider .gitignore), .impeccable/mocks/ (don't commit).
