@@ -48,3 +48,8 @@
 - languages/dbml.md (DBM, 15 rules); .dbml detection already existed (verified on a synthetic docs/db tree). Sources: dbml.dbdiagram.io docs and CLI pages. Plan: docs/db/<svc>.dbml, goose migrations stay authoritative.
 - Unverified: dbml2sql not installed (nothing run); TableGroup not on the docs page, left out; outbox columns are illustrative; the DBML-vs-migration CI comparison does not exist yet.
 - Next: go-kit.
+
+## Batch 3 item 4: go-kit done
+- packages/go/github.com/go-kit/kit.md (GKT, 17 rules). Sources: gokit.io FAQ, pkg.go.dev endpoint/transport docs, go doc on v0.13.0 (signatures checked). go-kit/examples source files were 404 in our fetch.
+- Unverified: nothing compiled; maintenance status inferred from the last tag (2023-05-29) only; GKT-14 (business errors vs breakers) is a judgement from the FAQ.
+- Batch 3 complete. Remaining "later" list in the handover is unassigned.
