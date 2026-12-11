@@ -43,3 +43,8 @@
 - Sources: protobuf.dev style/dos-donts/proto3, buf.build docs (buf-yaml, buf-gen-yaml, lint, breaking, style guide), grpc.io guides, grpc-go anti-patterns and rpc-errors; Go API names checked with go doc on grpc v1.86.0.
 - Unverified: buf.build/grpc/go remote plugin ref and version v1.5.1 [inferred]; retry service-config JSON from memory; buf CLI not installed, nothing run.
 - Next: DBML, then go-kit.
+
+## Batch 3 item 3: DBML done
+- languages/dbml.md (DBM, 15 rules); .dbml detection already existed (verified on a synthetic docs/db tree). Sources: dbml.dbdiagram.io docs and CLI pages. Plan: docs/db/<svc>.dbml, goose migrations stay authoritative.
+- Unverified: dbml2sql not installed (nothing run); TableGroup not on the docs page, left out; outbox columns are illustrative; the DBML-vs-migration CI comparison does not exist yet.
+- Next: go-kit.
