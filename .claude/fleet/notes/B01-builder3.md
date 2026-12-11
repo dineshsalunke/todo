@@ -4,3 +4,4 @@
 - #31: sign-up.feature written, checker ok.
 - #37: log-in.feature + access-token-auth.feature written, checker ok.
 - #43: refresh-token.feature + log-out.feature written, checker ok on all features. US-02a needs tag regex with trailing letter.
+- #49: api-keys.feature (identity) + api-key-auth.feature (edge) written, checker ok. testing.md tag fix 578f322.
