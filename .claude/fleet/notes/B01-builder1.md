@@ -1,0 +1,15 @@
+# Notes B01 — builder1
+
+## Task: conv batch 1 (from todo-coordinator)
+- gherkin.md (GHK, 19 rules): sources cucumber.io reference + better-gherkin, godog e88a2a4, gherkin b9b1c12, cucumber-js 0c76809. godog `Strict` option verified in the clone. `gherkin-lint` rule names unverified (not installed).
+- k3d.md (K3D, 16 rules): sources k3d fb87e3a docs, exemplars neondatabase/autoscaling, TouK/nussknacker, uselagoon/lagoon, openchoreo. k3d not installed, no example was run.
+- kubernetes.md (K8S, 18 rules) + kustomize.md (KUS, 16 rules): split into two docs. Sample base + overlay rendered with `kubectl kustomize` (v1.36.1, Kustomize 5.8.1): images, labels, replicas, namespace, configMapGenerator, replacements all render. `--dry-run=client` fails because kubectl's current context is a dead DigitalOcean cluster, not a doc problem.
+- All four pass `conv lint`; committed in ~/Projects/conventions as 678c79f (explicit paths only). The repo has no git identity, so I committed with `-c user.name/user.email` copied from the todo repo; nothing persisted.
+- Research clones are in the scratchpad `.../scratchpad/r/` (valkey-helm, cloudnative-pg charts, helm-www, cert-manager already cloned and partly read for the Helm doc).
+
+## Helm values doc: not written yet. Findings so far
+- helm-www best practices: camelCase keys, flat over nested, map over array for `--set` paths.
+- Values precedence: later `-f` file and later `--set` win (helm_install.md / helm_upgrade.md).
+- valkey-helm 1.1.1 (appVersion 9.2.2): UPGRADE.md says upgrade with the full values file, never `--reuse-values`/`--reset-then-reuse-values`; `dataStorage` and `replica.persistence` were replaced by `persistence`; values.schema.json is shipped; examples/ha-sentinel.yaml; `auth.usersExistingSecret`.
+- cloudnative-pg chart 0.30.0: `crds.create: true` default. cert-manager chart: `crds.enabled` default false (`installCRDs` is the old key at line 107), `crds.keep: true`.
+- Plan: values files at deploy/values/<chart>.yaml, pinned `--version`, no `--reuse-values`, no `--set` in scripts, secrets via existingSecret, comment every non-default value with a why.
