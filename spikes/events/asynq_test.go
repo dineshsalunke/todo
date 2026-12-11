@@ -3,6 +3,7 @@ package events
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -10,7 +11,14 @@ import (
 	"github.com/hibiken/asynq"
 )
 
-const valkeyAddr = "127.0.0.1:26379"
+const (
+	valkeyAddr           = "127.0.0.1:26379"
+	delayedCheckInterval = 500 * time.Millisecond
+)
+
+func uniqueQueue(prefix string) string {
+	return fmt.Sprintf("%s-%d", prefix, time.Now().UnixNano())
+}
 
 type recorder struct {
 	mu    sync.Mutex
@@ -38,6 +46,7 @@ func startServer(t *testing.T, queue string, config asynq.Config, mux *asynq.Ser
 	t.Helper()
 	config.Queues = map[string]int{queue: 1}
 	config.TaskCheckInterval = 500 * time.Millisecond
+	config.DelayedTaskCheckInterval = delayedCheckInterval
 	server := asynq.NewServer(asynq.RedisClientOpt{Addr: valkeyAddr}, config)
 	if err := server.Start(mux); err != nil {
 		t.Fatal(err)
@@ -72,7 +81,7 @@ func waitFor(t *testing.T, timeout time.Duration, condition func() bool) bool {
 }
 
 func TestAsynqDelayedJobFiresOnTime(t *testing.T) {
-	queue := "delayed"
+	queue := uniqueQueue("delayed")
 	rec := newRecorder()
 	mux := asynq.NewServeMux()
 	mux.HandleFunc("reminder", func(ctx context.Context, task *asynq.Task) error {
@@ -96,7 +105,7 @@ func TestAsynqDelayedJobFiresOnTime(t *testing.T) {
 }
 
 func TestAsynqCancelAndReschedule(t *testing.T) {
-	queue := "resched"
+	queue := uniqueQueue("resched")
 	rec := newRecorder()
 	mux := asynq.NewServeMux()
 	mux.HandleFunc("reminder", func(ctx context.Context, task *asynq.Task) error {
@@ -134,7 +143,7 @@ func TestAsynqCancelAndReschedule(t *testing.T) {
 }
 
 func TestAsynqRetriesWithBackoff(t *testing.T) {
-	queue := "retry"
+	queue := uniqueQueue("retry")
 	rec := newRecorder()
 	mux := asynq.NewServeMux()
 	mux.HandleFunc("webhook", func(ctx context.Context, task *asynq.Task) error {
@@ -159,7 +168,7 @@ func TestAsynqRetriesWithBackoff(t *testing.T) {
 }
 
 func TestAsynqDeadAfterMaxRetryIsInspectable(t *testing.T) {
-	queue := "dead"
+	queue := uniqueQueue("dead")
 	mux := asynq.NewServeMux()
 	mux.HandleFunc("webhook", func(ctx context.Context, task *asynq.Task) error {
 		return errors.New("always fails")
@@ -182,7 +191,7 @@ func TestAsynqDeadAfterMaxRetryIsInspectable(t *testing.T) {
 }
 
 func TestAsynqRequeuesJobOnWorkerShutdown(t *testing.T) {
-	queue := "crash"
+	queue := uniqueQueue("crash")
 	rec := newRecorder()
 	block := make(chan struct{})
 	first := asynq.NewServeMux()
@@ -192,7 +201,7 @@ func TestAsynqRequeuesJobOnWorkerShutdown(t *testing.T) {
 		return nil
 	})
 	server := asynq.NewServer(asynq.RedisClientOpt{Addr: valkeyAddr}, asynq.Config{
-		Queues: map[string]int{queue: 1}, ShutdownTimeout: time.Millisecond, TaskCheckInterval: 500 * time.Millisecond,
+		Queues: map[string]int{queue: 1}, ShutdownTimeout: time.Millisecond, TaskCheckInterval: 500 * time.Millisecond, DelayedTaskCheckInterval: delayedCheckInterval,
 	})
 	if err := server.Start(first); err != nil {
 		t.Fatal(err)

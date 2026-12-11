@@ -12,10 +12,10 @@ import (
 )
 
 const (
-	streamName    = "events:todo"
-	groupName     = "notification"
-	traceparent   = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
-	outboxSchema  = `CREATE TABLE outbox (id INTEGER PRIMARY KEY, event_id TEXT NOT NULL, topic TEXT NOT NULL, payload TEXT NOT NULL, traceparent TEXT NOT NULL, published_at INTEGER);
+	streamName   = "events:todo"
+	groupName    = "notification"
+	traceparent  = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+	outboxSchema = `CREATE TABLE outbox (id INTEGER PRIMARY KEY, event_id TEXT NOT NULL, topic TEXT NOT NULL, payload TEXT NOT NULL, traceparent TEXT NOT NULL, published_at INTEGER);
 	CREATE TABLE todos (id TEXT PRIMARY KEY, title TEXT NOT NULL);
 	CREATE TABLE inbox (event_id TEXT PRIMARY KEY)`
 	maxStreamLen = 10000
