@@ -10,7 +10,7 @@ Feature: View a todo
       When User views the todo "Pay rent"
       Then User sees the todo "Pay rent"
 
-    @US-06
+    @US-06 @wip
     Scenario: User sees every field including the project and tags
       Given a User has a todo "Pay rent" with every optional detail
       When User views the todo "Pay rent"

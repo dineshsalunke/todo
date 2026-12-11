@@ -30,7 +30,7 @@ Feature: Create a todo
 
   Rule: Description, due date, priority, project and tags are optional
 
-    @US-05
+    @US-05 @wip
     Scenario: User creates a todo with every optional detail
       Given a User is signed in
       And the User has a project "Home" and a tag "bills"
@@ -77,34 +77,34 @@ Feature: Create a todo
 
   Rule: The project and tags must belong to the User
 
-    @US-05
+    @US-05 @wip
     Scenario: User creates a todo in their own project
       Given a User is signed in
       And the User has a project "Home"
       When User creates a todo titled "Pay rent" in the project "Home"
       Then the todo "Pay rent" is in the project "Home"
 
-    @US-05
+    @US-05 @wip
     Scenario: User cannot use another User's project
       Given a User is signed in
       And another User has a project "Secret"
       When User creates a todo titled "Pay rent" in the project "Secret"
       Then User is told the project is invalid
 
-    @US-05
+    @US-05 @wip
     Scenario: User cannot use a project that does not exist
       Given a User is signed in
       When User creates a todo titled "Pay rent" in a project that does not exist
       Then User is told the project is invalid
 
-    @US-05
+    @US-05 @wip
     Scenario: User creates a todo with their own tags
       Given a User is signed in
       And the User has the tags "bills" and "home"
       When User creates a todo titled "Pay rent" with the tags "bills" and "home"
       Then the todo "Pay rent" has the tags "bills" and "home"
 
-    @US-05
+    @US-05 @wip
     Scenario: User cannot use another User's tag
       Given a User is signed in
       And another User has a tag "secret"

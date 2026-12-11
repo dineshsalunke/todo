@@ -21,3 +21,4 @@ Gherkin card GHK-1..19. New phrases for the shared list: "User creates a todo ti
 - Projects and tags are created by later slices (S09, S10 or similar); S06 step code must seed them directly or use test data until those exist. The scenarios with a project or tag will fail to run in S06 otherwise. Coordinator to decide: seed in step code, or tag those 5 scenarios @wip until the project and tag slices land.
 - "a deleted todo" needs seeded state (delete slice comes later).
 - "with every optional detail" is a step-code default set.
+- Tagged 7 scenarios @wip (6 in create-todo, 1 in view-todo) that need projects or tags, removed by S09 (#67) and S11 (#79). Earlier counts said 5; the real number is 7. The 2 reminder scenarios stay @wip until S15 (#103).
