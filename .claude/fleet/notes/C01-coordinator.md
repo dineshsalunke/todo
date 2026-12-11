@@ -3,13 +3,13 @@
 ## Claims (current)
 | paths | builder | task | since |
 |---|---|---|---|
-| /Users/apple/Projects/conventions (docs, families.txt, INDEX.md; not bin/conv; no commits yet) | builder1 | conv batch 1 | 2026-12-11 |
+| ~/Projects/conventions own docs + bin/conv (commit by path, no push; never INDEX.md/families.txt) | builder1 | conv batch 4 | 2026-12-11 |
 | .claude/fleet/notes/C01-coordinator.md, reports/C01-*.md | coordinator | C01 | 2026-12-11 |
-| ~/Projects/conventions/bin/conv | builder1 | conv detection | 2026-12-11 |
-| docs/plan/testing.md (tag rule @US-<nn>[a-z]? only) | builder3 | tag fix | 2026-12-11 |
-| features/edge/, features/identity/ (new files only) | builder3 | S05 Gherkin (#49) | 2026-12-11 |
-| features/todo/ | builder3 | S06 Gherkin (#19), after #49 | 2026-12-11 |
-| go.mod, go.sum, test/e2e/platform/** | builder2 | S01 e2e (#28) | 2026-12-11 |
+| docs/plan/testing.md (slice tag @S<nn>[a-z]? only) | builder3 | #13 fix | 2026-12-11 |
+| features/edge/, features/identity/ (S01b files from #13) | builder3 | S01b Gherkin (#13) fix | 2026-12-11 |
+| (none: plan only) | builder3 | DBML setup (#8) plan | 2026-12-11 |
+| go.mod, go.sum | builder2 | until S01b | 2026-12-11 |
+| deploy/**, Tiltfile, scripts/cluster.sh, k3d cluster `todo`; NOT valkey/seaweedfs values+manifests yet | builder2 | S01 impl (#29) | 2026-12-11 |
 
 ## Log
 - 2026-12-11 start. Hello to builder1–3: all three replied (delivery works both ways). builder2 = `todo-builder2 [fc1db4]` (an offline duplicate row exists).
@@ -47,3 +47,10 @@
 - builder3: testing.md tag rule → @US-<nn>[a-z]? (story US-02a); then #49 S05 Gherkin, then #19 S06 Gherkin.
 - /loop started. Tag fix 578f322 checked, pushed …e39987a (by SHA). builder1 (reset, back) proto/buf/grpc docs conventions 480cbca, lint ok; buf plugin ref/version [inferred]: #7 setup must run buf generate. Next DBML, go-kit.
 - #49 8d84a71 reviewed vs US-03: one change — drop "Integration sees exactly what the owner sees" (lists todos = S06 dep; S05 depends only on S03). NOT pushed; push + close after the fix. Assumptions (key needs a name; keys private per User; last-used shown/updated) → tell supervisor at close.
+- #19 09f54f6 reviewed vs US-05/06. Decisions: reminders @wip (S15 #103), project/tag scenarios @wip, no seeding (S09 #67, S11 #79); commented on each. @wip commit bb87d93 (7 scenarios + 2 reminders).
+- #28 6f1d84e verified (vet clean; no cluster: 20/20 fail on first step, 0 undefined), closed; name contract posted on #29. builder2 reset at seam (f35f8c0).
+- Pushed …bb87d93; closed #49 (8d84a71+81cc773) and #19. Supervisor told assumptions.
+- builder1 batch 3 done: de97353 openapi, 480cbca buf/proto/grpc, b9cad90 dbml, f42cc87 go-kit; lint ok. Batch 4 order: Valkey+SeaweedFS values, kubeconform → cucumber/gherkin/go, GHA, go-redis v9 → jwt v5, argon2id. Later: OTel, riverpgxv5, aws-sdk S3, k6.
+- #29 plan approved (ports match ports.md). Write now except valkey/seaweedfs values+manifests (wait for batch 4 item 1). No cluster/helm/tilt until install OK.
+- #13 78d12e9 (24 scenarios, 4 files) reviewed: fixes asked = slice tag @S<nn>[a-z]?; edge readiness ignores Valkey (US-22 fail open; default, flagged to supervisor). US-23 drift already fixed by supervisor 39bad12. Pushed …e53b0a6 (not #13).
+- builder3 next: #8 DBML setup plan only.
