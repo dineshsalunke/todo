@@ -4,7 +4,7 @@ Agreed in the v1 brainstorm, including the milestone split at the end.
 
 ## Accounts and access
 - Sign up and log in with email and password. Passwords are hashed.
-- JWT access tokens for users.
+- JWT access tokens plus rotating refresh tokens for users. Log out revokes the refresh token.
 - API keys for third-party integrations. A user can create, list and revoke their own keys.
 - Every todo and project has one owner. Todos are private by default: only the owner, and people it is shared with, can see them.
 
@@ -28,7 +28,7 @@ Agreed in the v1 brainstorm, including the milestone split at the end.
 ## Attachments (media)
 - Attach images, videos, documents and other files to a todo.
 - Limits: **at most 10 files and 100 MB in total per todo.**
-- Allowed types: **media (images, videos) and documents** only. Everything else is rejected.
+- Allowed types: **media (images, videos, audio) and documents** only. Everything else is rejected.
 - Files are stored in **MinIO** (S3-compatible). SQLite keeps only the details (name, type, size, owner, storage key).
 - Uploads and downloads use **pre-signed links**: the API hands out a short-lived link, and the client sends the file straight to MinIO.
 - **Thumbnails** for images and videos are made in the background by the job queue. Video thumbnails need ffmpeg in the worker.

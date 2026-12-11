@@ -32,9 +32,15 @@ As a visitor, I want to sign up with my email and a password, so that I can keep
 
 **US-02 Log in**
 As a user, I want to log in with my email and password, so that I get a token for my requests.
-- Correct details return a JWT access token and its expiry time.
+- Correct details return a short-lived JWT access token, its expiry time, and a long-lived refresh token.
 - A wrong email or wrong password both return the same 401 message.
-- An expired or tampered token returns 401.
+- An expired or tampered access token returns 401.
+
+**US-02a Stay logged in and log out**
+As a user, I want to swap my refresh token for a new access token, and to log out, so that I stay signed in safely.
+- Refreshing returns a new access token and a **new** refresh token. The old refresh token stops working (rotation).
+- Using an old, already-rotated refresh token revokes that whole login session *(assumed: reuse detection)*.
+- Logging out revokes the refresh token. Only a hash of each refresh token is stored.
 
 **US-03 Manage API keys**
 As a user, I want to create, list and revoke API keys, so that third-party tools can act for me.
@@ -200,13 +206,14 @@ As a user, I want to reorder checklist items, so that they follow the order I wo
 
 **US-30 Invite someone to a project**
 As a project owner, I want to invite a registered user to my project as a viewer or an editor, so that we can work on it together.
-- I invite by email. The email must belong to a registered user.
-- Access starts only when they accept *(assumed)*.
+- I invite by email. The email must belong to a registered user. An unknown email returns 404.
+- Access starts only when they accept.
 - Inviting the same person twice updates the pending invite instead of making a new one.
 
 **US-31 Invite someone to a single todo**
 As a todo owner, I want to invite a registered user to a todo that isn't in any project, so that we can share just that one.
 - A todo inside a project can't be shared on its own. Trying returns 409.
+- If I later move a shared todo into a project, the people it was already shared with keep their access and roles. No new single-todo invites can be sent while it is in the project.
 
 **US-32 Answer invites**
 As a user, I want to see my pending invites and accept or decline them, so that I choose what I join.
@@ -226,12 +233,18 @@ As an owner, I want viewers to only read, and editors to also change things, so 
 - **Editors** can also update todos, mark them done, manage checklist items and, from M3, manage attachments.
 - Only the **owner** can delete, share, or move a todo in or out of a project *(assumed)*.
 
+**US-35a Reminders for collaborators**
+As an editor, I want reminders for todos shared with me, so that I don't miss shared work.
+- Reminders go to the **owner and every editor**, not to viewers.
+- Each person gets it at their own lead time, through their own channels *(assumed)*.
+- This still holds after the todo is moved into a project.
+
 ---
 
 ## M3 Media
 
 **US-36 Upload an attachment**
-As a user, I want to attach an image, video or document to a todo, so that everything I need is in one place.
+As a user, I want to attach an image, video, audio file or document to a todo, so that everything I need is in one place.
 - I ask for an upload link, giving the file name, type and size. The API returns a short-lived pre-signed MinIO link.
 - Disallowed file types are refused when I ask for the link.
 - A todo with 10 files, or a file that would take it over 100 MB in total, is refused (422).
@@ -261,9 +274,9 @@ As a user, I want a todo to repeat daily or weekly, so that routine work is crea
 
 ---
 
-## Questions for review
+## Review decisions
 
-1. **Login tokens:** just an access token, or an access token plus a refresh token?
-2. **Invites:** must the invitee accept before getting access, or is access given straight away? Inviting an unregistered email tells the caller that no such user exists. Is that acceptable?
-3. **Shared todos:** who gets reminders, the owner only or editors too? What happens to a shared single todo when the owner moves it into a project?
-4. **File types:** does "media" include audio as well as images and videos?
+- Login gives an access token plus a refresh token.
+- Invites give access only after they are accepted. Telling the caller that an email has no account is acceptable.
+- Reminders for shared todos go to the owner and editors, including after the todo is moved into a project.
+- Allowed media includes audio, as well as images and videos.
