@@ -29,8 +29,8 @@ Agreed in the v1 brainstorm, including the milestone split at the end.
 - Attach images, videos, documents and other files to a todo.
 - Limits: **at most 10 files and 100 MB in total per todo.**
 - Allowed types: **media (images, videos, audio) and documents** only. Everything else is rejected.
-- Files are stored in **MinIO** (S3-compatible). SQLite keeps only the details (name, type, size, owner, storage key).
-- Uploads and downloads use **pre-signed links**: the API hands out a short-lived link, and the client sends the file straight to MinIO.
+- Files are stored in **SeaweedFS** (S3-compatible). Postgres keeps only the details (name, type, size, owner, storage key).
+- Uploads and downloads use **pre-signed links**: the API hands out a short-lived link, and the client sends the file straight to SeaweedFS.
 - **Thumbnails** for images and videos are made in the background by the job queue. Video thumbnails need ffmpeg in the worker.
 - List, download and delete a todo's attachments.
 
@@ -58,7 +58,7 @@ Agreed in the v1 brainstorm, including the milestone split at the end.
 - Rate limit per user and per API key.
 
 ## Operations
-- Health check (liveness) and readiness check (checks SQLite, Valkey and MinIO).
+- Health check (liveness) and readiness check per service (checks the service's Postgres database, Valkey and, for media, SeaweedFS).
 - Structured logs with request IDs.
 - Distributed tracing with spans.
 - Lightweight metrics. Research alternatives to Prometheus.
@@ -77,7 +77,7 @@ Agreed in the v1 brainstorm, including the milestone split at the end.
 |---|---|---|
 | **M1 Core** | Accounts (JWT, API keys), todos (priority, tags), projects, finding todos, reminders, caching and rate limiting, operations | A usable single-user API. Brings in the job queue early, through reminders. |
 | **M2 Collaboration** | Checklists, sharing todos and projects (view, edit) | Sharing changes every access check, so it goes in once the core is stable. |
-| **M3 Media** | Attachments on MinIO, pre-signed links, image and video thumbnails | Adds MinIO and ffmpeg, the heaviest new pieces. Reuses the job queue from M1. |
+| **M3 Media** | Attachments on SeaweedFS, pre-signed links, image and video thumbnails | Adds SeaweedFS and ffmpeg, the heaviest new pieces. Reuses the job queue from M1. |
 | **M4 Recurring** | Daily and weekly recurring todos | Good to have. |
 
 Milestone split agreed.
