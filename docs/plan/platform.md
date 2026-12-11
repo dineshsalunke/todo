@@ -1,152 +1,152 @@
 # Platform and architecture
 
-Research for R03. Settled choices (service split, gRPC, SQLite per service, monorepo, Kustomize, Valkey in Docker locally and Helm on the cluster) get a short record and "how to run it well". Only the gateway is a full comparison. Tags: **[verified]** = checked against a primary source on 2026-12-11; **[inferred]** = reasoned, not tested; **[unmeasured]** = no numbers yet.
+Current decided state (see the board's decision list in `.claude/fleet/board.md`). Tags: **[verified]** = checked against a primary source on 2026-12-11; **[inferred]** = reasoned, not tested; **[unmeasured]** = no numbers yet. Research notes behind this are in `.claude/fleet/reports/R03-platform.md`.
+
+## Decisions at a glance
+
+| Area | Decision |
+|---|---|
+| Services | edge, identity, todo (incl. sharing), notification, media, thumbnailer (stateless worker) |
+| Public API | REST only at the edge (`api/openapi.yaml`); gRPC between services (`api/proto/<svc>/v1/*.proto`) |
+| Database | Postgres via CloudNativePG; one cluster, one database and one role per service; no service reads another's database |
+| Object store | SeaweedFS (S3 API) |
+| Ingress / gateway | Traefik (k3d built-in) for TLS and routing; own go-kit edge behind it |
+| Service-to-service security | plain gRPC plus NetworkPolicies in v1; mTLS in v2 |
+| Events and jobs | outbox in each service's Postgres, relay to Valkey Streams; River jobs on Postgres. Details: [job-queue.md](job-queue.md) |
+| Observability | OTel SDK, direct OTLP, VictoriaMetrics, Jaeger. Details: [observability.md](observability.md) |
+| Rollouts | seconds of downtime are fine in v1; stateless services run 2+ replicas |
+| Environment | local k3d only: Tilt, Kustomize for our manifests, Helm for Valkey, SeaweedFS and the CNPG operator |
+| Load tests | k6; rate-limit and k6 numbers are **proposed** until the user confirms them |
 
 ## 1. Service split, checked against the stories
 
 ```
-client ──REST──▶ edge ──gRPC──▶ identity      (SQLite, signs JWTs)
-                   │  ──gRPC──▶ todo          (SQLite + FTS5, owns sharing)
-                   │  ──gRPC──▶ notification  (SQLite, owns reminders + channels)
-                   └──gRPC──▶ media           (SQLite) ◀── thumbnailer (stateless)
- events (outbox → stream, R01 decides the transport): todo/identity/media ▶ notification, media ▶ thumbnailer
+client ─REST─▶ Traefik ─▶ edge ─gRPC─▶ identity      (Postgres db, signs JWTs)
+                            │  ─gRPC─▶ todo          (Postgres db + full-text, owns sharing)
+                            │  ─gRPC─▶ notification  (Postgres db, owns reminders + channels)
+                            └─gRPC─▶ media           (Postgres db) ◀─ thumbnailer (stateless)
+events: todo/identity/media ▶ outbox ▶ relay ▶ Valkey Streams ▶ notification, thumbnailer
 ```
 
-**Who serves REST: the edge only.** It owns `api/openapi.yaml`, JWT and API-key auth, rate limiting, request IDs and the one error shape. Domain services speak gRPC only. This keeps one public contract and keeps auth out of four places.
+**The edge is the only REST server.** It owns the OpenAPI contract, JWT and API-key auth, rate limiting, request IDs and the one error shape. Domain services speak gRPC only.
 
-| Service | Owns (SQLite) | Endpoints behind it (stories) | Sync gRPC it serves | Events |
+| Service | Owns | Serves (stories) | Sync gRPC it offers | Events |
 |---|---|---|---|---|
 | **edge** | nothing durable (Valkey for limits) | all REST routes, health | calls the others | none |
-| **identity** | users, password hashes, refresh sessions, API keys | sign up, login, refresh, logout, API keys (US-01..03, 02a) | `ValidateAPIKey`, `LookupUserByEmail`, `GetPublicKey` | emits `UserCreated` |
-| **todo** | todos, projects, tags, checklists, invites, shares, FTS5 index | todos, projects, tags, find/filter/search, checklists, sharing (US-05..18, 27..35) | `CheckAccess(user, todo)` for media | emits `TodoChanged` (due, done, deleted, recipients = owner + editors), `AccessChanged`, `ProjectDeleted` |
-| **notification** | reminders, lead time, webhook URL, delivery log | lead time, webhook settings (US-04, 19, 20) | none needed | consumes todo and identity events |
-| **media** | attachment rows, limits counters, thumbnail state | upload link, confirm, list, download, delete (US-36..38) | `SetThumbnail` for the thumbnailer | emits `AttachmentConfirmed`, `AttachmentDeleted` |
-| **thumbnailer** | none (ffmpeg) | none | none | consumes `AttachmentConfirmed`; reads and writes the object store; calls `media.SetThumbnail` |
+| **identity** | users, password hashes, refresh sessions, API keys | sign up, login, refresh, logout, API keys (US-01..03, 02a) | `ValidateAPIKey`, `LookupUserByEmail`, `GetPublicKey` | `UserCreated` |
+| **todo** | todos, projects, tags, checklists, invites, shares, search index | todos, projects, tags, find/filter/search, checklists, sharing (US-05..18, 27..35) | `CheckAccess(user, todo)` | `TodoChanged` (due, done, deleted, recipients = owner + editors), `AccessChanged`, `ProjectDeleted` |
+| **notification** | reminders, lead time, webhook URL, delivery log | lead time, webhook settings (US-04, 19, 20) | none | consumes todo and identity events |
+| **media** | attachment rows, counters, thumbnail state | upload link, confirm, list, download, delete (US-36..38) | `SetThumbnail` | `AttachmentConfirmed`, `AttachmentDeleted` |
+| **thumbnailer** | nothing (ffmpeg) | none | none | consumes `AttachmentConfirmed`; reads and writes SeaweedFS; calls `media.SetThumbnail` |
 
 ### Cross-service stories: the call or event for each
 | Story | Mechanism |
 |---|---|
-| US-30 invite by email, 404 if unknown | todo → identity `LookupUserByEmail` (sync, needs an answer now) |
-| US-19, US-35a reminders for owner and editors, each at their own lead time | `TodoChanged` carries recipient ids; notification reschedules per recipient. `AccessChanged` updates recipients |
-| US-09, US-11 cancel reminders on delete (project delete = many todos) | `ProjectDeleted` plus one `TodoChanged{deleted}` per todo, written in the same SQLite transaction as the change (outbox) |
-| US-04 lead time change reschedules pending reminders | notification-only; no cross-service call |
+| US-30 invite by email, 404 if unknown | todo calls identity `LookupUserByEmail` (sync) |
+| US-19, US-35a reminders for owner and editors at their own lead time | `TodoChanged` carries recipient ids; notification reschedules per recipient; `AccessChanged` updates recipients |
+| US-09, US-11 cancel reminders on delete | `ProjectDeleted` plus one `TodoChanged{deleted}` per todo, written to the outbox in the same transaction as the change |
+| US-04 lead time change | notification only |
 | US-01 lead time starts at 15 min | notification applies 15 min when no row exists, so sign-up needs no event |
-| US-03 revoked key returns 401 at once | edge calls identity `ValidateAPIKey` on every request. No edge cache until measured; later a Valkey cache that identity evicts on revoke |
-| US-34 removal effective on next request, cache included | todo owns the read cache (Valkey) and invalidates it in the same code path as the share change. Edge never caches access |
-| US-35 attachment access by role | media → todo `CheckAccess` per request. Media owns only counts and keys |
-| US-22 rate limits per user and key, fail open | edge, Valkey token bucket |
-| US-23 readiness | each service checks its own SQLite plus Valkey/object store it uses; edge checks its dependencies |
+| US-03 revoked key returns 401 at once | edge calls identity `ValidateAPIKey` per request; no edge cache until measured, later a Valkey cache that identity evicts on revoke |
+| US-34 removal effective on next request, cache included | todo owns the read cache and invalidates it in the same code path as the share change; edge never caches access |
+| US-35 attachment access by role | media calls todo `CheckAccess` per request |
+| US-22 rate limits, fail open | edge, token bucket in Valkey (shared by all edge replicas) |
+| US-23 readiness | each service checks its own Postgres plus the Valkey or SeaweedFS it uses |
 
-Why todo includes sharing: filter, sort, search and "shared with me" lists (US-33) must join shares to todos in one database. A split here would force cross-service joins.
+Todo includes sharing because filter, sort, search and "shared with me" lists (US-33) join shares to todos in one database.
 
-**Risk:** todo is the heavy service (almost all slices S06..S28). Lanes in `backlog.md` still work because they touch different packages, not different services. [inferred]
+**Risk:** todo carries almost all slices (S06..S28). Lanes in `backlog.md` still work because they touch different packages. [inferred]
 
 ### Identity propagation and go-kit's gRPC fit
-- JWT is signed by identity; the edge validates it locally with the public key. The edge then sends `user-id`, `request-id` and trace context as gRPC metadata. Services trust the cluster network (see question on mTLS).
-- go-kit's gRPC transport [verified with `go doc`, v0.13.0]: unary only (`Server`, `Client`, `ServerBefore/After`, `ClientBefore`, `ServerErrorHandler`, `Interceptor` for the method name). No streaming support, which this design does not need. It fits: metadata in/out via `ServerBefore` and `ClientBefore`, middleware stays at the endpoint layer.
-- **Flag:** go-kit is lightly maintained: last release v0.13.0 on 2023-08-25, last push 2024-07-19 [verified]. Low risk for a thin library, but there is no code generator for it, so handlers are wired by hand. Protobuf stubs come from `buf` + `protoc-gen-go-grpc`.
-- gRPC errors map to REST statuses and the one error shape at the edge (`NotFound`→404, `InvalidArgument`→422/400, `AlreadyExists`→409, `Unauthenticated`→401, `ResourceExhausted`→429). [inferred]
+- Identity signs the JWT; the edge validates it locally with the public key, then sends `user-id`, `request-id` and trace context as gRPC metadata. NetworkPolicies limit who can call whom (v1); mTLS comes in v2.
+- go-kit's gRPC transport [verified with `go doc`, v0.13.0]: unary only (`Server`, `Client`, `ServerBefore/After`, `ClientBefore`, `ServerErrorHandler`, `Interceptor`). No streaming, which this design does not need. Metadata in and out via `ServerBefore` and `ClientBefore`.
+- **Flag:** go-kit was last released 2023-08-25, last push 2024-07-19 [verified]. No code generator, so handlers are wired by hand. Stubs come from `buf` and `protoc-gen-go-grpc`.
+- gRPC errors map to REST statuses and the one error shape at the edge (`NotFound`→404, `InvalidArgument`→422 or 400, `AlreadyExists`→409, `Unauthenticated`→401, `ResourceExhausted`→429). [inferred]
 
-## 2. Database: SQLite per service on Kubernetes
+## 2. Database: Postgres via CloudNativePG
 
-Decided. Trade-off record against Postgres (CloudNativePG, active, pushed 2026-12-10 [verified]):
+Reason: the user assumes very high traffic, which a single-writer SQLite file per service cannot serve, and Postgres lets every service run 2+ replicas.
 
-| | SQLite per service | Postgres + CloudNativePG |
-|---|---|---|
-| Ops | no server; a file on a PVC plus a backup sidecar | an operator, a cluster, roles, backups |
-| HA | none: one pod. Rollout or node loss = downtime until the pod is back | replicas and failover |
-| Writes | single writer per service; fine at todo-app volume [unmeasured] | scales further |
-| Search | FTS5 built in | needs `tsvector` or extra service |
-| Cross-service | impossible by design (good boundary, forces events) | tempting shared DB |
-| Cost | lowest | highest |
+CloudNativePG (CNPG) operator v1.31.0, chart `cloudnative-pg` 0.30.0, both released 2026-12-10 [verified].
 
-**How to run it well**
-- **Workload:** one `StatefulSet` per service, `replicas: 1`, `ReadWriteOnce` PVC. Never scale it; a second writer corrupts the file. Rollouts have a few seconds of downtime because the old pod must stop before the new one starts. Callers need gRPC retries with backoff. [inferred]
-- **Pragmas:** `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `foreign_keys=ON`. One write connection, a small read pool.
-- **Driver:** `modernc.org/sqlite` (pure Go, no cgo, simple scratch-style images; pushed 2026-12-09 [verified]). FTS5 support in the default build: [inferred], confirm in the S01 skeleton before S14. Fallback is `mattn/go-sqlite3` with cgo and the `sqlite_fts5` tag.
-- **Backups:** Litestream sidecar, v0.5.20 released 2026-12-08, repo active [verified]. v0.5 uses the LTX format, and the official guide runs it in a StatefulSet [verified via docs]. Run it as `litestream replicate -exec <app>` or as a sidecar, and restore in an init container with `litestream restore -if-db-not-exists -if-replica-exists`. Early 0.5.0 had a bug with custom S3 endpoints; a fix is [inferred] given 20 patch releases since. Test against our object store in S01.
-- **Backup target:** an S3 bucket per service on the same object store as media, but a separate bucket and separate credentials. RPO is seconds [unmeasured]; RTO is the restore time of a small file.
-- **Migrations:** embedded SQL files (`goose` or `golang-migrate`), run by the service at start-up before it reports ready. Safe because there is exactly one pod. Never run migrations from a second pod or job.
-- **Thumbnailer:** has no database. It gets work from an event, reads and writes the object store, and calls `media.SetThumbnail`. Nothing ever opens another service's file.
-- **Readiness:** ready only after restore, migrations and a `SELECT 1`.
+**Layout**
+- One CNPG `Cluster` for the app. One database and one role per service (`identity`, `todo`, `notification`, `media`); each service gets only its own credentials from a Secret. No service reads another's database; cross-service data moves by gRPC or events.
+- Roles through the cluster's managed roles; databases declared as CNPG `Database` resources [inferred, confirm in S01]. k3d: 1 instance for plain dev, 2 to exercise failover [proposed].
+- **Trade-off of one shared cluster:** one failover and one set of resources for all services, so a noisy service affects the rest. The boundary is kept by roles and databases, so splitting into a cluster per service later changes only connection strings. Brought up as a question below.
+- Connection pooling: a CNPG `Pooler` (PgBouncer) in front of each service's database, transaction mode [verified that Pooler exists]. Caveat [inferred]: River's notifier uses LISTEN/NOTIFY, which transaction pooling breaks. River connects straight to the cluster's `rw` service; request traffic goes through the pooler. With pgx, use a mode that works with PgBouncer's prepared statements.
 
-## 3. Gateway (open decision)
+**Schema and queries**
+- Driver `pgx` v5.11.0 [verified]; plain SQL (sqlc or hand-written, decided at S01).
+- Search (US-17): generated `tsvector` column on title and description plus a GIN index, queried with `websearch_to_tsquery`. Replaces FTS5. Must combine with filters, sort and keyset cursors. [inferred]
+- Cursor paging (US-18): keyset on (sort field, id).
+- Soft delete and project cascade run in one transaction, as before.
 
-What the stories need from the edge:
-- API keys are user-created, hashed, and a revoked key is 401 at once (US-03): needs a per-request lookup in identity, not a static key list.
-- 429 with `Retry-After`, limit and remaining headers on every response, fail open when Valkey is down (US-22).
-- One error shape for gateway-made 401 and 429; request ID kept or created (US-24).
-- REST to gRPC translation, since services are gRPC only.
+**Migrations (no longer single-pod-safe)**
+- Tool: `goose` v3.30.2 [verified], SQL files embedded in each service binary.
+- Method: a Kustomize `Job` per service runs `<svc> migrate` before the Deployment rolls out; Tilt makes the Deployment wait for the Job. The migrate command takes a Postgres advisory lock, so a double run is harmless [inferred]. Services never migrate at start-up.
+- With 2+ replicas rolling, a migration must be backward compatible with the previous release: add first, switch code, drop later (expand and contract).
 
-| Option | JWT | API keys with live revoke | Per-user limit on Valkey | Error shape / headers / fail open | Verdict |
-|---|---|---|---|---|---|
-| **Own go-kit edge** | yes, in code | yes: call identity per request | yes: token bucket in Valkey, code we control | all trivial in code | fits every story; most code to own; also does REST→gRPC |
-| **Envoy Gateway** (v1.10.1 active [verified]) | `SecurityPolicy` JWT | only via `extAuth` calling identity (gRPC) | global rate limit with a Redis-protocol backend; key from a header, e.g. mapped from a JWT claim via `claimToHeaders` [docs seen, combo not tested] | custom 401/429 bodies, `Retry-After`, fail-open: [unverified], needs a spike | strong ingress; we still need a service for REST→gRPC and API keys |
-| **Traefik** | forward-auth middleware | via forward-auth | built-in limiter can use Redis; the "distributed" middleware is Traefik Hub only [verified in docs] | custom bodies limited [unverified] | weakest for per-key limits and shape |
-| **Kong** (active [verified]) | plugin | key-auth plugin stores keys in Kong, so a user-managed hashed key store in identity means a custom plugin | rate-limiting plugin with Redis | plugin ecosystem, extra DB or DB-less config | heavy for this size |
+**Backups**
+- Barman Cloud plugin v0.16.0 [verified] with an `ObjectStore` resource pointing at SeaweedFS (S3 API), a separate bucket and credentials from media. WAL archiving plus a `ScheduledBackup`.
+- The plugin needs cert-manager [verified in docs], so cert-manager is part of the local stack.
+- The older in-tree `barmanObjectStore` method is deprecated since CNPG 1.26 and planned for removal in 1.32.0 [verified], so we start on the plugin.
+- Risk: S3-compatibility quirks between the Barman tools and SeaweedFS (the plugin docs mention an `x-amz-content-sha256` workaround for some stores) [verified that it is documented; unmeasured on SeaweedFS]. Spike a backup and a restore in S01.
 
-**Recommendation: own go-kit edge service**, behind the cluster's plain ingress (k3d's built-in or Envoy Gateway as a TLS router only). Reasons: the edge is needed anyway for REST→gRPC and the OpenAPI contract; auth, limits and error shape are then one code path we test with the Gherkin features; every off-the-shelf option still needs a custom piece for API keys. Cost: we own rate-limit and auth code (S03, S05, S19). Plan B if that proves heavy: Envoy Gateway with `extAuth` to identity plus global rate limit, run as a spike first. Not recommended: Traefik, Kong.
+**Stateless services**
+- edge, identity, todo, notification, media run 2+ replicas. River workers on several replicas are safe because jobs are claimed in Postgres. Every outbox relay claims rows with `FOR UPDATE SKIP LOCKED` so replicas never double-send [inferred]. The thumbnailer scales with the stream backlog.
+- [job-queue.md](job-queue.md) still describes SQLite; the events worker owns that update.
+
+## 3. Gateway: decided
+
+**Traefik** (k3d's built-in) terminates TLS and routes everything to the edge. **Own go-kit edge** does the rest.
+
+What the stories need from the edge, and why no off-the-shelf gateway covers it:
+- API keys are user-created, hashed, and a revoked key is 401 at once (US-03): needs a per-request lookup in identity.
+- 429 with `Retry-After`, limit headers on every response, fail open when Valkey is down (US-22), one error shape for gateway-made 401 and 429, request ID kept or created (US-24).
+- REST to gRPC translation.
+
+Envoy Gateway, Traefik and Kong each still need custom code for live-revoked user keys, so the edge is needed regardless. Traefik's own limiter is per instance unless Hub is used [verified in docs], so it is only a coarse per-IP guard, not the per-user limiter. The edge runs 2+ replicas, so its limits live in Valkey.
 
 ## 4. Monorepo layout and codegen
 
-Single Go module for v1 (one `go.mod`; simplest CI and refactors). Revisit `go.work` only if services must version independently.
+One Go module (`go.mod`).
 
 ```
 api/openapi.yaml            public REST contract (edge only)
-api/proto/<svc>/v1/*.proto  internal gRPC contracts (buf.yaml, buf.gen.yaml)
+api/proto/<svc>/v1/*.proto  internal gRPC contracts (buf)
 services/<svc>/
   cmd/<svc>/main.go
   internal/{endpoint,transport,service,store,migrations}
-pkg/                        shared: logging, requestid, otel, sqliteopen, errors, outbox, grpcmeta
-deploy/base/<svc>/          Kustomize base per service
-deploy/overlays/{local,cluster}/
-deploy/values/{valkey,objectstore}.yaml   Helm values for third-party charts
-docs/db/<svc>.dbml          one DBML per service (PLAN.md showed a single schema.dbml)
-features/<svc-or-area>/     Gherkin
+pkg/                        shared: logging, requestid, obs (OTel), pgxpool, errors, outbox, grpcmeta
+deploy/base/<svc>/          Kustomize base per service (Deployment, Service, migrate Job, NetworkPolicy)
+deploy/overlays/local/      k3d overlay
+deploy/values/              Helm values: valkey, seaweedfs, cnpg operator, cert-manager
+docs/db/<svc>.dbml          one DBML per service
+features/<area>/            Gherkin
 loadtest/                   k6
 ```
-- **OpenAPI codegen:** `oapi-codegen` v2.9.0 [verified], strict server mode on `net/http` (Go 1.22 routing). It has no go-kit template [verified by search]. Pattern: the generated strict interface is implemented by thin methods that call go-kit endpoints, which call the gRPC clients. Install with `go get -tool` and run via `//go:generate go tool oapi-codegen`.
-- **Proto codegen:** `buf`; stubs committed or generated in CI (pick one in S01).
-- **Docker:** one multi-stage Dockerfile parameterised by service name; `modernc` keeps images cgo-free. The thumbnailer image adds ffmpeg.
-- `pkg/` must stay small and stable; domain code never imports another service's `internal`.
-- This layout departs from `PLAN.md` ("docs/api", one schema). If accepted, update `PLAN.md`.
+- **OpenAPI codegen:** `oapi-codegen` v2.9.0 [verified], strict server on `net/http`. No go-kit template exists. The generated strict interface is implemented by thin methods that call go-kit endpoints, which call the gRPC clients.
+- **Proto codegen:** `buf`; commit the stubs or generate in CI (choose in S01).
+- **Docker:** one multi-stage Dockerfile parameterised by service; thumbnailer adds ffmpeg.
+- Domain code never imports another service's `internal`.
 
-## 5. Local dev and deploy
+## 5. Local dev and deploy (k3d only)
 
-| Concern | Recommendation | Evidence |
+| Concern | Choice | Evidence |
 |---|---|---|
-| Fast inner loop | `docker compose` with Valkey + object store; services run with `go run` | decided |
-| Local cluster | **k3d** (k3s in Docker, built-in registry). Disable its bundled Traefik if Envoy Gateway or our edge is the router. kind is fine too | k3d pushed 2026-12-04, kind 2026-12-10 [verified]; neither is installed on this machine yet |
-| Dev loop on the cluster | **Tilt** (v0.38.0, 2026-12-05) over Skaffold (v2.25.0, 2026-09-16): live update and one UI; both maintained [verified] | |
-| App manifests | Kustomize (`kubectl kustomize` is built in; standalone `kustomize` and `helm` are not installed here) | |
-| Third-party | Helm for Valkey and the object store; values files under `deploy/values/`. Tilt can run `helm template` | |
-| Valkey | official chart `valkey-io/valkey-helm` 1.1.1 (2026-12-09) [verified], standalone, persistence on. A 1.0.0 release reportedly renamed `dataStorage` to `persistence`; pin the chart and read its values file [secondary source] | |
-| Load tests | **k6**; `k6-operator` v1.8.0 [verified] with a `TestRun` resource and scripts in ConfigMaps for in-cluster runs; plain `k6 run` locally. Target the edge REST API only | |
+| Cluster | **k3d**, keeping its built-in Traefik. k3s ships a NetworkPolicy controller [inferred], so v1 policies can be tested | k3d pushed 2026-12-04 [verified]; not installed on this machine yet |
+| Dev loop | **Tilt** v0.38.0 (2026-12-05) [verified]; builds images, applies Kustomize, runs Helm releases, orders migrate Jobs before Deployments | Skaffold is the fallback |
+| Our manifests | Kustomize (`kubectl kustomize` is built in; standalone `kustomize` and `helm` are not installed here) | |
+| Third-party | Helm: Valkey (official chart `valkey-io/valkey-helm` 1.1.1, 2026-12-09 [verified]; a reported 1.0.0 rename of `dataStorage` to `persistence`, so pin the chart), SeaweedFS, CNPG operator, cert-manager | |
+| Load tests | **k6**; `k6-operator` v1.8.0 [verified] with `TestRun` for in-cluster runs, plain `k6 run` locally; target the edge REST API | |
 
-### Object store: the MinIO decision is in trouble
-`minio/minio` is **archived** (2026-04-24), its last release is `RELEASE.2025-10-15` [verified]. Secondary sources say official images and binaries stopped in Oct 2025, so a Helm chart that pulls the minio image has nothing maintained to pull [inferred]. Media (presigned links) and Litestream backups both depend on an S3 API.
-Options, same S3 API so code does not change (use `aws-sdk-go-v2`, never a MinIO-specific client):
-1. **SeaweedFS**: active (4.57 on 2026-12-07, 36k stars [verified]), S3 gateway, Helm chart. Pick. Presigned URL support [inferred], test in S29.
-2. **Garage** (`deuxfleurs-org/garage`): lightweight S3 store, active (pushed 2026-12-09, not archived [verified]). Built for small multi-node setups; presigned support [inferred].
-3. **Pin the last MinIO image or a Chainguard build**: works today, no upstream fixes. Short-term only.
+No docker compose: every dependency runs in k3d. Because the cluster is one laptop, k6 numbers are relative, not capacity proof. [inferred]
 
-## 6. Recommendations
+### Object store: SeaweedFS
+Decided because MinIO CE is archived (2026-04-24, last release 2025-10-15 [verified]). SeaweedFS is active (4.57, 2026-12-07 [verified]) and an operator exists (`seaweedfs-operator` 0.2.2 [verified]). Which Helm chart to use is chosen in S01. Code uses `aws-sdk-go-v2` and never a MinIO-specific client. To confirm in S29: presigned upload and download links, and the S3 behaviours Barman needs.
 
-| Question | Recommendation |
-|---|---|
-| Service split | As confirmed. Add thumbnailer as a stateless consumer; put lead time and webhook settings in notification |
-| REST vs gRPC | REST only at the edge; gRPC inside; go-kit unary transport is enough |
-| Database | SQLite per service as decided; Litestream to S3; one writer pod; accept short rollout downtime |
-| Gateway | Own go-kit edge behind a plain ingress; Envoy Gateway + extAuth as the fallback spike |
-| Repo | One module, layout above, per-service DBML |
-| Local / deploy | compose for inner loop; k3d + Tilt for cluster; Kustomize own apps; Helm for Valkey and object store; k6 + k6-operator |
-| Object store | Replace MinIO with SeaweedFS (or accept a pinned image) |
-
-## 7. Questions only the user can answer
-1. **Object store:** MinIO CE is archived. Switch to SeaweedFS, keep a pinned MinIO image, or choose another S3 store? PLAN.md and the decision log say MinIO.
-2. **Gateway:** own go-kit edge (recommended) or Envoy Gateway with a custom auth service?
-3. **Availability:** is a few seconds of downtime per rollout and no HA per service acceptable for v1?
-4. **Service-to-service security:** plain gRPC inside the cluster with NetworkPolicies, or mTLS (adds a mesh or cert tooling)?
-5. **Rate-limit numbers** per user and per key, and the load-test targets (RPS, p95).
-6. **Single `go.mod`** and per-service DBML: OK to change the layout in PLAN.md?
-7. **Target environments:** local k3d only, or also a real cluster (affects ingress, storage class, backups)?
+## 6. Still open
+- Rate-limit and k6 target numbers: provisional, supervisor proposes defaults.
+- One shared CNPG cluster (default) or a cluster per service: confirm.
+- Instances per cluster in k3d (1 or 2).
+- Spikes before the build slices: Barman backup and restore on SeaweedFS, SeaweedFS presigned links, `Database` CRD and PgBouncer plus pgx behaviour.
