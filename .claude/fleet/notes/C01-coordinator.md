@@ -26,4 +26,8 @@
 - #24 ports.md fc91897 verified (block 14100–14119, all free by lsof + docker) → pushed 7c46483..bbd8ecc. builder2 next: read-only tool check report (24-tools-builder2.md); then installs need user OK.
 - conv batch 1 done: conventions 678c79f + cdbd947 (helm-values, bin/conv detection). Verified in scratch repo: feature→gherkin, kustomization→kustomize, k8s yaml (by content)→kubernetes, deploy/values→helm-values; Tiltfile/.dbml/GHA → "No conventions doc yet" (gate works; detection needs files to exist). builder1 used one `sed -i` on bin/conv (rule slip, flagged). INDEX.md uncommitted (other project's bad front matter breaks `conv index`).
 - Batch order: 2 = Tilt, CNPG, cert-manager; 3 = OpenAPI spec-authoring doc, buf/protobuf/grpc, DBML, go-kit; later: riverpgxv5, OTel, go-redis, aws-sdk-go-v2, jwt+argon2id, k6, GHA, cucumber/gherkin/go, Valkey/SeaweedFS values, kubeconform.
+- #6 Gherkin setup done 87d71c0, reviewed (testing.md), pushed …a3387ae, issue closed (lint tool + CI → S01b #12). Slip: that push also carried builder2's tools report a3387ae before I'd read it; read afterwards, fine. Check range first, always.
+- #25: platform scenarios tagged @S01 on Feature only (exempt features/platform/ from @US rule); smoke test uses probe pods standing in for edge/identity. testing.md claim re-granted to builder3 for that change.
+- Tools: asked user OK for `brew install k3d helm tilt buf k6 kubectl-cnpg`; builder2 to install and own k3d. Docker VM 7.75 GiB → 1 PG instance default.
+- Next: builder2 → #28 e2e after #25 lands.
 - Push rule for me: run `git log origin/main..main` before each push; only push verified commits.
