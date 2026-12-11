@@ -19,7 +19,8 @@ Plan a multi-user todo API (Go, go-kit, Valkey, MinIO, k8s microservices), build
 - Decision page server on 127.0.0.1:63201 may still be running (impeccable daemon); harmless.
 
 ## In progress
-- Architecture discussion: user wants microservices on Kubernetes. Proposal sent (edge/gateway, identity, todo incl. sharing, notification, media + thumbnail worker; outbox → Valkey Streams; gRPC internal; monorepo; Helm/Kustomize + k3d + Tilt; OTel collector; k6 operator). Waiting on answers listed in board "Open questions".
+- Architecture decisions recorded on the board (split confirmed, gRPC, monorepo, Kustomize, Docker local / Helm deploy for Valkey+MinIO). Added to R03 brief, but NOT delivered to the platform worker: SendMessage to todo-platform failed (not reachable) and `fleet status` showed no worker rows yet. FIRST STEP after resume: run `fleet status`/ListAgents, then SendMessage the platform worker: "Re-read your brief .claude/fleet/briefs/R03-platform.md — user decisions section added." Also check the other 4 workers registered and started.
+- Still open: database, gateway (platform worker recommends).
 
 ## Uncommitted
 - PRODUCT.md (claimed by A01), .claude/fleet/ (consider .gitignore), .impeccable/mocks/ (don't commit).
