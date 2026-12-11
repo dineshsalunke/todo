@@ -37,3 +37,9 @@
 - languages/openapi.md (OAS, 16 rules) + detection committed as de97353. Sources: OAI spec 4f86429 (3.1.1, 3.0.4), Zalando guidelines (pagination, errors), oapi-codegen v2.9.0 README (3.1 supported, not run), RFC 9457.
 - Unverified: no spec linter installed; 3.1.1 choice inferred from README; X-API-Key header name is a placeholder.
 - buf repo cloned in scratchpad r/buf (docs not in it; buf.build-docs repo does not exist, use buf.build docs via web or buf repo's README/private/ tests). Next: buf + protobuf + grpc-go, then DBML, go-kit.
+
+## Batch 3 item 2: buf + protobuf + grpc-go done
+- languages/protobuf.md (PBF, 15), languages/buf.md (BUF, 12), packages/go/google.golang.org/grpc.md (GRPC, 16) + buf.yaml/buf.gen.yaml detection in bin/conv. Lint ok; synthetic tree loads buf, go, protobuf, grpc cards.
+- Sources: protobuf.dev style/dos-donts/proto3, buf.build docs (buf-yaml, buf-gen-yaml, lint, breaking, style guide), grpc.io guides, grpc-go anti-patterns and rpc-errors; Go API names checked with go doc on grpc v1.86.0.
+- Unverified: buf.build/grpc/go remote plugin ref and version v1.5.1 [inferred]; retry service-config JSON from memory; buf CLI not installed, nothing run.
+- Next: DBML, then go-kit.
