@@ -22,4 +22,5 @@
 - builder1 reset by supervisor. Issue numbers now: S01 Local platform #24 (stages #25 Gherkin, #26 OpenAPI, #27 DBML, #28 e2e, #29 impl), S02 #30, S03 #36, S04 #42, S05 #48, S06 #18; #12 → S01b after refresh. Bodies are placeholders: don't edit bodies until todo-issues reports done; comments OK.
 - Assigned: builder2 docs/ports.md; builder3 #6 (plan first) then #25; builder1 batch 2 priority Tilt, CNPG, cert-manager (S01 needs them), batch 3 DBML, buf/proto/grpc, go-kit.
 - Gate for S01 impl (#29): needs helm-values, Tilt, CNPG docs + conv detection.
+- #6 plan approved (builder3): style guide + layout features/<area>/<slug>.feature, @US-nn per scenario, @S<nn> per feature; example in guide only. No npm gherkin-lint (new dep, can't enforce @US-nn); tools/gherkinlint (Go, cucumber gherkin parser) lands in S01b + CI. Today: scratch parser check only. TODO for builder1: conventions doc or families line for github.com/cucumber/gherkin/go before S01b.
 - Push rule for me: run `git log origin/main..main` before each push; only push verified commits.
