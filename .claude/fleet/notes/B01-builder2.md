@@ -1,2 +1,3 @@
 # Notes B01 — builder2
 - #24 ports.md: chose 14100–14119. lsof listeners (80, 443, 2019, 5000, 5191, 7000, 7463, 8091, 8790, 8791, 9222, 27036, 47204, ephemeral 49152+), docker: drishti-postgres on 47204, k3d not installed. No other repo claims the block (grep of ~/Projects hit only data files). Rechecked after writing: all 20 ports free.
+- #28: root go.mod (go mod init; one shell heredoc go.mod slipped in first and was deleted and recreated with `go mod init`), godog v0.16.0. Suite at test/e2e/platform, 20 scenarios/85 steps; no-cluster run: 20 failed, 65 skipped, 0 undefined. Lint 0 issues. Cleanup hook ignores its own error if the scenario already failed. Contract of assumed names is in reports/28-builder2.md.
