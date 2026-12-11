@@ -9,7 +9,7 @@
 | features/edge/, features/identity/ (S01b files from #13) | builder3 | S01b Gherkin (#13) fix | 2026-12-11 |
 | (none: plan only) | builder3 | DBML setup (#8) plan | 2026-12-11 |
 | go.mod, go.sum | builder2 | until S01b | 2026-12-11 |
-| deploy/**, Tiltfile, scripts/cluster.sh, k3d cluster `todo`; NOT valkey/seaweedfs values+manifests yet | builder2 | S01 impl (#29) | 2026-12-11 |
+| deploy/**, Tiltfile, scripts/cluster.sh, k3d cluster `todo` | builder2 | S01 impl (#29) | 2026-12-11 |
 
 ## Log
 - 2026-12-11 start. Hello to builder1–3: all three replied (delivery works both ways). builder2 = `todo-builder2 [fc1db4]` (an offline duplicate row exists).
@@ -55,3 +55,5 @@
 - #13 78d12e9 (24 scenarios, 4 files) reviewed: fixes asked = slice tag @S<nn>[a-z]?; edge readiness ignores Valkey (US-22 fail open; default, flagged to supervisor). US-23 drift already fixed by supervisor 39bad12. Pushed …e53b0a6 (not #13).
 - builder3 next: #8 DBML setup plan only.
 - #13 closed: e7c6200 (edge stays ready, Valkey down) + 54d9a99 (@S<nn>[a-z]?) checked, pushed …82c4e53. All S01–S06 Gherkin done. builder3 at seam (82c4e53), asked supervisor to reset; resumes with #8 plan (npx @dbml/cli question pending in its handover).
+- builder1 batch 4 group 1: conventions 4cb3c80 (helm-values HLM-16..21 Valkey/SeaweedFS; kubernetes K8S-19/20 kubeconform), lint ok. Lifted builder2's values gate; passed SeaweedFS heads-up (PVCs not hostPath, affinity "", S3 creds key unconfirmed). builder1 → group 2, then 3.
+- Coordinator at ~140k: handover written.
