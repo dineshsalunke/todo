@@ -16,7 +16,7 @@ Every slice describes its behaviour in a Gherkin feature file before any API or 
 | Tag | On | Meaning |
 |---|---|---|
 | `@S<nn>` | Feature | The slice that owns the file (`@S02`). |
-| `@US-<nn>` | Scenario | The user story the scenario proves (`@US-01`). Required on every scenario, except under `features/platform/` (no stories; the Feature's `@S<nn>` is enough). |
+| `@US-<nn>[a-z]?` | Scenario | The user story the scenario proves (`@US-01`, or `@US-02a` when the story ID has a letter). Required on every scenario, except under `features/platform/` (no stories; the Feature's `@S<nn>` is enough). |
 | `@wip`, `@slow` | Scenario | Filtering only: work in progress, or too slow for the quick run. |
 
 A scenario that covers two stories carries both tags. Tags never carry behaviour.
@@ -100,7 +100,7 @@ Enforced from S01b by a Go tool at `tools/gherkinlint`, built on the cucumber Gh
 
 1. The file parses as valid Gherkin.
 2. Path is `features/<area>/<kebab-slug>.feature`, one Feature per file.
-3. Every Scenario and Scenario Outline carries an `@US-<nn>` tag (files under `features/platform/` are exempt); every Feature carries `@S<nn>`.
+3. Every Scenario and Scenario Outline carries an `@US-<nn>[a-z]?` tag (files under `features/platform/` are exempt); every Feature carries `@S<nn>`.
 4. Only `@S`, `@US-`, `@wip` and `@slow` tags appear.
 5. Steps are third person: no `I`, `my`, `me`.
 6. Steps contain no URLs, no `/` paths, no JSON braces, no SQL keywords and no bare three-digit status codes.
