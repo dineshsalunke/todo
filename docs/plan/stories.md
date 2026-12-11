@@ -154,7 +154,7 @@ As a user or integration, I want to register a webhook URL for reminders, so tha
 As a user, I want repeated reads to be fast, so that the app feels instant.
 - Hot reads are served from Valkey.
 - After I change something, my next read shows the change. The cache is never stale for the writer.
-- If Valkey is down, reads still work from SQLite, just more slowly.
+- If Valkey is down, reads still work from Postgres, just more slowly.
 
 **US-22 Rate limits**
 As an operator, I want requests limited per user and per API key, so that one client can't overload the service.
@@ -167,7 +167,7 @@ As an operator, I want requests limited per user and per API key, so that one cl
 **US-23 Health and readiness checks**
 As an operator, I want liveness and readiness endpoints, so that the platform knows when to restart or route traffic.
 - Liveness returns 200 while the process is up.
-- Readiness returns 200 only when SQLite and Valkey respond. It also checks MinIO from M3 onwards. Otherwise it returns 503 and names the failing check.
+- Each service has its own readiness check. It returns 200 only when the service's Postgres database and the other dependencies it uses respond (Valkey; SeaweedFS for the media service from M3 onwards). Otherwise it returns 503 and names the failing check.
 - Neither needs authentication.
 
 **US-24 Structured logs with request IDs**
@@ -245,10 +245,10 @@ As an editor, I want reminders for todos shared with me, so that I don't miss sh
 
 **US-36 Upload an attachment**
 As a user, I want to attach an image, video, audio file or document to a todo, so that everything I need is in one place.
-- I ask for an upload link, giving the file name, type and size. The API returns a short-lived pre-signed MinIO link.
+- I ask for an upload link, giving the file name, type and size. The API returns a short-lived pre-signed SeaweedFS link.
 - Disallowed file types are refused when I ask for the link.
 - A todo with 10 files, or a file that would take it over 100 MB in total, is refused (422).
-- After uploading, I confirm. The API checks the real file in MinIO. If its size or type breaks the rules, it is deleted and the attachment is refused.
+- After uploading, I confirm. The API checks the real file in SeaweedFS. If its size or type breaks the rules, it is deleted and the attachment is refused.
 
 **US-37 List and download attachments**
 As a user, I want to list a todo's attachments and download them, so that I can use them.
@@ -256,7 +256,7 @@ As a user, I want to list a todo's attachments and download them, so that I can 
 
 **US-38 Delete an attachment**
 As a user, I want to delete an attachment, so that it no longer takes space or counts against the limit.
-- The file and its thumbnail are removed from MinIO, in the background.
+- The file and its thumbnail are removed from SeaweedFS, in the background.
 
 **US-39 Thumbnails**
 As a user, I want thumbnails for images and videos, so that I can see what a file is without downloading it.
