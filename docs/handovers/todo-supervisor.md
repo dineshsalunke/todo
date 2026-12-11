@@ -17,8 +17,13 @@ Multi-user todo API (Go, go-kit, gRPC, Postgres via CNPG, Valkey, SeaweedFS, k3d
 - builder1 on conventions batch 1 (Gherkin, k3d, k8s + Kustomize, Helm) and extending ~/Projects/conventions/bin/conv detection. builders 2/3 stand-by until S01 issues exist.
 - Idle old workers: artifacts, events, obs, platform (user may close tabs).
 
-## In progress
-- Waiting on: I01 done; coordinator milestone / escalation messages.
+## In progress (updated ~17:40, context 143k)
+- Coordinator was reset (b8e3d8e) and resumed. Its /loop is NOT restarted yet: when idle, `fleet send coordinator "/loop …"` (same text as the first start: per brief C01, stop when all 7 slice parents closed).
+- builder1 reset twice (latest 179d941); next: conventions buf/protobuf/grpc-go, DBML, go-kit.
+- PENDING USER OK: `brew install k3d helm tilt buf k6 kubectl-cnpg` (builder2 installs; 1 Postgres instance default). Blocks "S01 Implementation" (#29).
+- Gherkin assumptions shown to user (Sign up: malformed email refused, refused sign-up leaves first account unchanged; Log in: case-insensitive email, password hidden, foreign-key/missing token refused, signup/login need no token). No answer yet = keep.
+- Filed: S01 Local platform #24 (#25–29), S02 #30, S03 #36, S04 #42, S05 #48, S06 #18, S01b #12. I01 done message not yet received.
+- My messages to the coordinator get held (mode mismatch); user approves in its tab.
 
 ## Uncommitted
 - .claude/fleet/ is untracked (board, briefs, members). .impeccable/mocks/, .impeccable/review/ intentionally uncommitted.
