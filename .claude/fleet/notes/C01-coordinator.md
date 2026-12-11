@@ -45,3 +45,5 @@
 - builder3 → #43 S04 Gherkin after the move.
 - #37 pushed …4eec177, closed. SLIP: that push also carried #43 (4eec177), committed between my range check and the push. Reviewed #43 afterwards vs US-02a: fine, closed. New push rule: `git push origin <verified-sha>:main`, never bare `main`.
 - builder3: testing.md tag rule → @US-<nn>[a-z]? (story US-02a); then #49 S05 Gherkin, then #19 S06 Gherkin.
+- /loop started. Tag fix 578f322 checked, pushed …e39987a (by SHA). builder1 (reset, back) proto/buf/grpc docs conventions 480cbca, lint ok; buf plugin ref/version [inferred]: #7 setup must run buf generate. Next DBML, go-kit.
+- #49 8d84a71 reviewed vs US-03: one change — drop "Integration sees exactly what the owner sees" (lists todos = S06 dep; S05 depends only on S03). NOT pushed; push + close after the fix. Assumptions (key needs a name; keys private per User; last-used shown/updated) → tell supervisor at close.
