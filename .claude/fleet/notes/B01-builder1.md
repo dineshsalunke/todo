@@ -19,3 +19,9 @@
 - Detection bug found in testing: relative dirs (`deploy`) gave paths without a leading slash, so `-path '*/deploy/*'` missed them; patterns now `*deploy/*`.
 - `conv index` fails on another project's @hey-api/openapi-ts.md front matter; INDEX.md left uncommitted.
 - Next: batch 2 (Tilt, CloudNativePG, cert-manager), then batch 3 (DBML, buf/protobuf/grpc, go-kit).
+
+## Batch 2: Tilt done
+- languages/tilt.md (TLT, 15 rules) committed in conventions. Sources: tilt.build a92f664 docs, tilt-extensions e72f135 helm_resource README. Lint ok; `conv cards Tiltfile` loads it.
+- Unverified: tilt not installed (no Tiltfile run); `tilt alpha tiltfile-result` named from memory; live_update for Go not covered (example_go.md not read).
+- Coordinator's batch 3 order: OpenAPI 3 spec authoring, buf+protobuf+grpc-go, DBML, go-kit. Don't fix @hey-api front matter; INDEX.md stays uncommitted. goose and pgx/v5 docs already exist.
+- Next: CloudNativePG (Cluster, Database, Pooler, ScheduledBackup, Barman Cloud ObjectStore), then cert-manager.
