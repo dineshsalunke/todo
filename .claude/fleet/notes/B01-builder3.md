@@ -3,3 +3,4 @@
 - #25: platform feature written, 14 scenarios; platform exempt from @US; scratch checker ok.
 - #31: sign-up.feature written, checker ok.
 - #37: log-in.feature + access-token-auth.feature written, checker ok.
+- #43: refresh-token.feature + log-out.feature written, checker ok on all features. US-02a needs tag regex with trailing letter.
