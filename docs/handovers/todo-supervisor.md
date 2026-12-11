@@ -20,6 +20,7 @@ Multi-user todo API (Go, go-kit, gRPC, Postgres via CNPG, Valkey, SeaweedFS, k3d
 ## In progress (updated ~17:40, context 143k)
 - ~17:55 update: coordinator /loop restarted after its reset. builder2 reset (f35f8c0), idle until tools installed. #28 closed (root go.mod, godog). Gherkin for S02–S06 reviewed; builder3 on S01b Gherkin (#13). Platform worker did P02 stories.md (39bad12), now on P02b features.md (MinIO/SQLite wording) — verify its "P02b done" message.
 - Assumptions shown to user (keep unless told): API key needs a name, private per user, shows last-used date; blank title / invalid due date / unknown priority refused; missing and foreign todo both 404.
+- ~18:05: coordinator reset again (962411d). ITS /loop IS NOT RE-ARMED: on resume, `fleet send coordinator "/loop Coordinate the build of S01–S06 per your brief .claude/fleet/briefs/C01-coordinator.md and your handover: each iteration read builder messages, verify finished stages, push and close, assign next work with claims, update your notes. Stop when all 7 slice parents are closed."` once it is idle. builder3 reset (82c4e53), on DBML setup plan (#8). Gherkin S01–S06 + S01b all closed. P02b features.md done b6efeb0.
 - User asked to open the backlog artifact: opened docs/artifacts/backlog.html locally.
 - builder1 reset twice (latest 179d941); next: conventions buf/protobuf/grpc-go, DBML, go-kit.
 - PENDING USER OK: `brew install k3d helm tilt buf k6 kubectl-cnpg` (builder2 installs; 1 Postgres instance default). Blocks "S01 Implementation" (#29).
