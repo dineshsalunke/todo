@@ -17,12 +17,6 @@ Feature: API key authentication
       Then the endpoint acts for that User
 
     @US-03
-    Scenario: The Integration sees exactly what the owner sees
-      Given a User has a todo titled "Pay rent" and an API key
-      When Integration lists todos with the key
-      Then Integration sees the todo "Pay rent"
-
-    @US-03
     Scenario: Using a key updates its last-used date
       Given a User has an API key
       When Integration calls a protected endpoint with the key

@@ -24,3 +24,4 @@ Gherkin card GHK-1..19. New phrases for the shared list: "User creates an API ke
 ## Follow-ups / risks
 - "Integration lists todos with the key" depends on S06 routes; step code can use any protected route until then.
 - "just used" key for the immediate-revoke scenario needs a step that calls first, then revokes; checks no edge cache (platform.md says none until measured).
+- Dropped the scenario "The Integration sees exactly what the owner sees" from api-key-auth.feature (coordinator review): it lists todos, which S06 builds, and S05 depends only on S03. A cross-check of key access to todos belongs to whichever later slice has both. Scenario count in api-key-auth.feature is now 5.
