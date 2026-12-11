@@ -54,3 +54,4 @@
 - #29 plan approved (ports match ports.md). Write now except valkey/seaweedfs values+manifests (wait for batch 4 item 1). No cluster/helm/tilt until install OK.
 - #13 78d12e9 (24 scenarios, 4 files) reviewed: fixes asked = slice tag @S<nn>[a-z]?; edge readiness ignores Valkey (US-22 fail open; default, flagged to supervisor). US-23 drift already fixed by supervisor 39bad12. Pushed …e53b0a6 (not #13).
 - builder3 next: #8 DBML setup plan only.
+- #13 closed: e7c6200 (edge stays ready, Valkey down) + 54d9a99 (@S<nn>[a-z]?) checked, pushed …82c4e53. All S01–S06 Gherkin done. builder3 at seam (82c4e53), asked supervisor to reset; resumes with #8 plan (npx @dbml/cli question pending in its handover).
