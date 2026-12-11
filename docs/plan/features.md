@@ -1,83 +1,86 @@
 # Features
 
-Agreed in the v1 brainstorm. **M1** is the first build milestone. **Later** is planned but not in M1. **Note** means an idea kept for later, not yet planned.
+Agreed in the v1 brainstorm. The milestone split at the end is a **proposal** until confirmed.
 
-## M1: must have
-
-### Accounts and access
+## Accounts and access
 - Sign up and log in with email and password. Passwords are hashed.
 - JWT access tokens for users.
 - API keys for third-party integrations. A user can create, list and revoke their own keys.
-- Every todo and project has one owner. Todos are private by default: only the owner sees them, unless shared.
+- Every todo and project has one owner. Todos are private by default: only the owner, and people it is shared with, can see them.
 
-### Todos
+## Todos
 - Create, read, update and delete todos. Mark a todo done or not done.
 - **Soft delete.** A deleted todo is hidden from normal reads but kept in the database.
-- Fields: title, description, due date, done flag, project. Priority still to confirm.
+- Fields: title, description, due date, done flag, **priority** (low, medium, high), project, **tags**.
 
-### Projects
-- Create, read, update and delete projects. A todo can belong to a project.
-- Soft delete, same as todos. Still to decide what happens to a project's todos when it is deleted.
+## Projects
+- Create, read, update and delete projects. A todo can belong to one project.
+- **Soft delete.** Soft-deleting a project also soft-deletes all its todos.
 
-### Checklists
-- Every todo can have a checklist: a list of items, each with text and a done flag.
+## Tags
+- Users create their own tags and put any number of them on a todo.
+- Filter todos by tag.
+
+## Checklists
+- Every todo can have a checklist: a list of items, each with **text and a done flag** only.
 - Add, edit, check, uncheck, reorder and delete items.
 
-### Attachments (media)
-- Attach files to a todo: images, videos, documents and other files.
+## Attachments (media)
+- Attach images, videos, documents and other files to a todo.
+- Limits: **at most 10 files and 100 MB in total per todo.**
+- Files are stored in **MinIO** (S3-compatible). SQLite keeps only the details (name, type, size, owner, storage key).
+- Uploads and downloads use **pre-signed links**: the API hands out a short-lived link, and the client sends the file straight to MinIO.
+- **Thumbnails** for images and videos are made in the background by the job queue. Video thumbnails need ffmpeg in the worker.
 - List, download and delete a todo's attachments.
-- File contents are kept in file storage, not in SQLite. SQLite keeps only the details (name, type, size, owner).
 
-### Sharing
-- The owner can share a private todo with other users.
-- The owner can see who a todo is shared with and stop sharing it.
-- Shared todos show up for the people they are shared with.
+## Sharing
+- An owner can share a **todo** or a **whole project** with other users.
+- Each share has a role: **view** or **edit**.
+- The owner can see who something is shared with, change the role and stop sharing.
+- Shared todos and projects show up for the people they are shared with.
 
-### Finding todos
-- **Filter:** by project, done state and due date range.
-- **Sort:** by due date, created date and updated date.
+## Finding todos
+- **Filter:** by project, tag, priority, done state and due date range.
+- **Sort:** by due date, priority, created date and updated date.
 - **Search:** on title and description.
 - **Cursor pagination** on every list endpoint.
 
-### Due-date reminders
-- Send a reminder when a todo comes due.
+## Due-date reminders
+- Send a reminder ahead of a todo's due date, using a **lead time** (for example, 1 hour before).
 - Built on a **notifier abstraction** (one interface, many channels), so new channels can be added later.
-- M1 channels: **webhook** and **log**.
+- First channels: **webhook** and **log**.
 - Run through the job queue (see the job queue research spike).
 
-### Caching and rate limiting (Valkey)
+## Caching and rate limiting (Valkey)
 - Cache hot reads.
 - Rate limit per user and per API key.
 
-### Operations
-- Health check (liveness) and readiness check (checks SQLite and Valkey).
+## Operations
+- Health check (liveness) and readiness check (checks SQLite, Valkey and MinIO).
 - Structured logs with request IDs.
 - Distributed tracing with spans.
 - Lightweight metrics. Research alternatives to Prometheus.
 
-## Later
-
-- **Recurring todos**, daily and weekly. Good to have, not in M1.
+## Recurring todos (good to have)
+- Repeat a todo daily or weekly.
 
 ## Notes (not planned yet)
-
 - Idempotency keys on create.
 - ETags and conditional requests.
 - Bulk operations.
 
-## Still to decide
+## Proposed milestones
 
-- Priority field on todos: yes or no?
-- Tags, in addition to projects?
-- Sharing: view only, or can people it is shared with also edit and mark it done?
-- Sharing: can whole projects be shared too, or only single todos?
-- Sharing: who can it be shared with? Any user, found by email?
-- Sharing: does it belong in M1 or later?
-- Checklists: can checklist items have their own due dates, or just text and done?
-- Attachments: where are files stored? Local disk behind an interface (simple, M1), or S3-compatible storage such as MinIO (one more service to run)?
-- Attachments: size limit per file, and which file types are allowed?
-- Attachments: upload through the API, or through pre-signed upload links?
-- Attachments: do we need image thumbnails or video previews (a job-queue task)?
-- Checklists and attachments: in M1 or later?
-- Deleting a project: soft delete its todos too, or detach them?
-- Which reminder lead times: at the due time only, or configurable (for example, 1 hour before)?
+| Milestone | Contents | Why this order |
+|---|---|---|
+| **M1 Core** | Accounts (JWT, API keys), todos (priority, tags), projects, finding todos, reminders, caching and rate limiting, operations | A usable single-user API. Brings in the job queue early, through reminders. |
+| **M2 Collaboration** | Checklists, sharing todos and projects (view, edit) | Sharing changes every access check, so it goes in once the core is stable. |
+| **M3 Media** | Attachments on MinIO, pre-signed links, image and video thumbnails | Adds MinIO and ffmpeg, the heaviest new pieces. Reuses the job queue from M1. |
+| **M4 Recurring** | Daily and weekly recurring todos | Good to have. |
+
+## Still to decide
+- Milestone split above: agree, or move things?
+- Sharing: who can something be shared with? Any registered user, found by email?
+- Sharing: if a todo is in a shared project, can it also be shared on its own?
+- Attachments: does "10 files and 100 MB" apply per todo? Any file types to block?
+- Reminders: is the lead time set per todo, per user (a default), or both?
