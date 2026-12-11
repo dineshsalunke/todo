@@ -25,3 +25,10 @@
 - Unverified: tilt not installed (no Tiltfile run); `tilt alpha tiltfile-result` named from memory; live_update for Go not covered (example_go.md not read).
 - Coordinator's batch 3 order: OpenAPI 3 spec authoring, buf+protobuf+grpc-go, DBML, go-kit. Don't fix @hey-api front matter; INDEX.md stays uncommitted. goose and pgx/v5 docs already exist.
 - Next: CloudNativePG (Cluster, Database, Pooler, ScheduledBackup, Barman Cloud ObjectStore), then cert-manager.
+
+## Batch 2 finished
+- languages/cloudnativepg.md (CNP, 15 rules) and cert-manager.md (CRT, 9 rules) committed with bin/conv change: yaml with apiVersion postgresql|barmancloud.cnpg.io loads cloudnativepg, cert-manager.io loads cert-manager (tested on synthetic tree).
+- Sources: cloudnative-pg 8c5bcf5, plugin-barman-cloud 5827862, cert-manager/website d9de4e5.
+- Finding: the Barman plugin requires cert-manager and CNPG >= 1.30 (installation.mdx), so cert-manager gets its own doc and ordering is cert-manager, CNPG, plugin, then Cluster.
+- Unverified: nothing run on a cluster; SeaweedFS endpoint host in the ObjectStore example is a placeholder; pooler-vs-direct service for migrations is [inferred].
+- Next: batch 3 per coordinator: OpenAPI 3 spec authoring, buf+protobuf+grpc-go, DBML, go-kit.
