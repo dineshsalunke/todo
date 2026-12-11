@@ -21,3 +21,4 @@ Gherkin card GHK-1..19. New phrases for the shared list: "<Role> is told to sign
 - Step code needs a way to mint expired, tampered and foreign-key tokens (test clock or test signing key).
 - "Wrong message is the same" needs a response comparison step.
 - "Visitor is not told to sign in" for sign up / log in is weak by meaning; the e2e can assert the call is processed instead.
+- Moved access-token-auth.feature to features/edge/ (coordinator review): the middleware runs in the edge.
