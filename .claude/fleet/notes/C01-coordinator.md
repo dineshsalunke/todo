@@ -6,8 +6,8 @@
 | /Users/apple/Projects/conventions (docs, families.txt, INDEX.md; not bin/conv; no commits yet) | builder1 | conv batch 1 | 2026-12-11 |
 | .claude/fleet/notes/C01-coordinator.md, reports/C01-*.md | coordinator | C01 | 2026-12-11 |
 | ~/Projects/conventions/bin/conv | builder1 | conv detection | 2026-12-11 |
-| docs/ports.md | builder2 | S01 Local platform (#24) ports | 2026-12-11 |
-| docs/plan/testing.md, features/ | builder3 | Gherkin setup (#6), S01 Gherkin (#25) | 2026-12-11 |
+| features/identity/ | builder3 | S02 Gherkin (#31) | 2026-12-11 |
+| (none yet; plan pending) | builder2 | S01 e2e (#28) | 2026-12-11 |
 
 ## Log
 - 2026-12-11 start. Hello to builder1–3: all three replied (delivery works both ways). builder2 = `todo-builder2 [fc1db4]` (an offline duplicate row exists).
@@ -30,4 +30,7 @@
 - #25: platform scenarios tagged @S01 on Feature only (exempt features/platform/ from @US rule); smoke test uses probe pods standing in for edge/identity. testing.md claim re-granted to builder3 for that change.
 - Tools: asked user OK for `brew install k3d helm tilt buf k6 kubectl-cnpg`; builder2 to install and own k3d. Docker VM 7.75 GiB → 1 PG instance default.
 - Next: builder2 → #28 e2e after #25 lands.
+- #25 cf8fdda reviewed (5 Rules, @S01, probes), pushed …8ccd3b0, closed. #26/#27 closed "not planned": infra slice.
+- builder3 → "S02 Gherkin features: Sign up" (#31), claim features/identity/. S02 issues: #30 parent, #31 gherkin, #32 openapi, #33 dbml, #34 e2e, #35 impl.
+- builder2 → #28 plan only; open point: godog needs go.mod (plan says S01b). Options a) minimal root go.mod in S01 (needs supervisor OK, moves go.mod ownership to builder2), b) plain Go tests, c) shell. Coordinator leans (a).
 - Push rule for me: run `git log origin/main..main` before each push; only push verified commits.
