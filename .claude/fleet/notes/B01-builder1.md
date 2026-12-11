@@ -13,3 +13,9 @@
 - valkey-helm 1.1.1 (appVersion 9.2.2): UPGRADE.md says upgrade with the full values file, never `--reuse-values`/`--reset-then-reuse-values`; `dataStorage` and `replica.persistence` were replaced by `persistence`; values.schema.json is shipped; examples/ha-sentinel.yaml; `auth.usersExistingSecret`.
 - cloudnative-pg chart 0.30.0: `crds.create: true` default. cert-manager chart: `crds.enabled` default false (`installCRDs` is the old key at line 107), `crds.keep: true`.
 - Plan: values files at deploy/values/<chart>.yaml, pinned `--version`, no `--reuse-values`, no `--set` in scripts, secrets via existingSecret, comment every non-default value with a why.
+
+## Batch 1 finished
+- helm-values.md + bin/conv detection committed as cdbd947. Before/after identical on thob/backend and personal/katta. Report: reports/C01-conv-batch1-builder1.md.
+- Detection bug found in testing: relative dirs (`deploy`) gave paths without a leading slash, so `-path '*/deploy/*'` missed them; patterns now `*deploy/*`.
+- `conv index` fails on another project's @hey-api/openapi-ts.md front matter; INDEX.md left uncommitted.
+- Next: batch 2 (Tilt, CloudNativePG, cert-manager), then batch 3 (DBML, buf/protobuf/grpc, go-kit).
