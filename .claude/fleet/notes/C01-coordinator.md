@@ -6,8 +6,9 @@
 | /Users/apple/Projects/conventions (docs, families.txt, INDEX.md; not bin/conv; no commits yet) | builder1 | conv batch 1 | 2026-12-11 |
 | .claude/fleet/notes/C01-coordinator.md, reports/C01-*.md | coordinator | C01 | 2026-12-11 |
 | ~/Projects/conventions/bin/conv | builder1 | conv detection | 2026-12-11 |
-| features/identity/ (new files only) | builder3 | S04 Gherkin (#43) | 2026-12-11 |
-| features/edge/ (move of access-token-auth.feature) | builder3 | #37 fix | 2026-12-11 |
+| docs/plan/testing.md (tag rule @US-<nn>[a-z]? only) | builder3 | tag fix | 2026-12-11 |
+| features/edge/, features/identity/ (new files only) | builder3 | S05 Gherkin (#49) | 2026-12-11 |
+| features/todo/ | builder3 | S06 Gherkin (#19), after #49 | 2026-12-11 |
 | go.mod, go.sum, test/e2e/platform/** | builder2 | S01 e2e (#28) | 2026-12-11 |
 
 ## Log
@@ -42,3 +43,5 @@
 - #37 663869d reviewed vs US-02: approved, 4 assumptions told to supervisor. access-token-auth.feature → features/edge/ (testing.md: area = owning service; middleware in edge). Push + close #37 after the move.
 - builder1 at seam 148k (handover 179d941); asked supervisor to reset. Resumes buf/proto/grpc, DBML, go-kit.
 - builder3 → #43 S04 Gherkin after the move.
+- #37 pushed …4eec177, closed. SLIP: that push also carried #43 (4eec177), committed between my range check and the push. Reviewed #43 afterwards vs US-02a: fine, closed. New push rule: `git push origin <verified-sha>:main`, never bare `main`.
+- builder3: testing.md tag rule → @US-<nn>[a-z]? (story US-02a); then #49 S05 Gherkin, then #19 S06 Gherkin.
