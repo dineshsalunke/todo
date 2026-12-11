@@ -4,7 +4,7 @@ Status: done
 ## What changed
 - features/edge/health-checks.feature (5 scenarios), features/identity/health-checks.feature (5): @S01b, @US-23. Liveness while the process is up and independent of dependencies; readiness needs every dependency, names the failing check; no sign-in needed.
 - features/edge/request-ids.feature (10), features/identity/request-ids.feature (4): @S01b, @US-24. ID created or kept, differs per request, present on refused requests; one JSON log line per request; secrets never logged; the ID travels from edge to identity.
-- 24 scenarios in 4 files. Commit also carries the #19 report line from bb87d93's follow-up only if listed there; this commit is for #13 files.
+- 24 scenarios in 4 files.
 
 ## How it was verified
 Scratch Go checker (gherkin/go v35.1.0, not committed), tag regexes now `@S<nn>[a-z]?` and `@US-<nn>[a-z]?`: `ok` on all 4 files, and on every other feature file in features/. No trailing spaces.
