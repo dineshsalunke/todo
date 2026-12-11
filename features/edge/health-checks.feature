@@ -17,7 +17,7 @@ Feature: Edge health checks
       When Operator checks if the edge is alive
       Then Operator sees the edge is alive
 
-  Rule: Readiness needs every dependency to answer
+  Rule: Readiness does not depend on Valkey, because the edge fails open
 
     @US-23
     Scenario: Operator sees the edge is ready
@@ -27,12 +27,11 @@ Feature: Edge health checks
       Then Operator sees the edge is ready
 
     @US-23
-    Scenario: The edge is not ready when Valkey is down
+    Scenario: The edge stays ready when Valkey is down
       Given the edge is running
       And Valkey is down
       When Operator checks if the edge is ready
-      Then Operator sees the edge is not ready
-      And Operator sees the failing check "valkey"
+      Then Operator sees the edge is ready
 
   Rule: Health checks need no sign-in
 

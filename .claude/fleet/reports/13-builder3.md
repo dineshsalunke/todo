@@ -26,3 +26,8 @@ Gherkin card GHK-1..19. New phrases for the shared list: "Operator checks if <se
 ## Follow-ups / risks
 - Edge readiness vs fail-open decision above.
 - Step code needs a way to take Postgres or Valkey down and up in the cluster for the readiness scenarios, and to read service logs (kubectl logs or a log sink).
+
+## Update after coordinator review
+- Decision pending user confirmation: the edge's readiness skips Valkey, because US-22 makes the edge fail open and a Valkey outage must not take it out of rotation. The scenario "The edge is not ready when Valkey is down" is now "The edge stays ready when Valkey is down", and its Rule is "Readiness does not depend on Valkey, because the edge fails open". Identity's readiness keeps Postgres and Valkey.
+- Story drift fixed by the supervisor in 39bad12. The updated US-23 says each service's readiness covers "the service's Postgres database and the other dependencies it uses"; the edge has no database, so its readiness is "the edge is up and configured". Wording of the edge scenarios still matches.
+- testing.md slice tag is now `@S<nn>[a-z]?` (own commit).
