@@ -6,8 +6,8 @@
 | /Users/apple/Projects/conventions (docs, families.txt, INDEX.md; not bin/conv; no commits yet) | builder1 | conv batch 1 | 2026-12-11 |
 | .claude/fleet/notes/C01-coordinator.md, reports/C01-*.md | coordinator | C01 | 2026-12-11 |
 | ~/Projects/conventions/bin/conv | builder1 | conv detection | 2026-12-11 |
-| features/identity/ | builder3 | S02 Gherkin (#31) | 2026-12-11 |
-| (none yet; plan pending) | builder2 | S01 e2e (#28) | 2026-12-11 |
+| features/identity/ (not sign-up.feature) | builder3 | S03 Gherkin (#37) | 2026-12-11 |
+| go.mod, go.sum, test/e2e/platform/** | builder2 | S01 e2e (#28) | 2026-12-11 |
 
 ## Log
 - 2026-12-11 start. Hello to builder1–3: all three replied (delivery works both ways). builder2 = `todo-builder2 [fc1db4]` (an offline duplicate row exists).
@@ -34,3 +34,6 @@
 - builder3 → "S02 Gherkin features: Sign up" (#31), claim features/identity/. S02 issues: #30 parent, #31 gherkin, #32 openapi, #33 dbml, #34 e2e, #35 impl.
 - builder2 → #28 plan only; open point: godog needs go.mod (plan says S01b). Options a) minimal root go.mod in S01 (needs supervisor OK, moves go.mod ownership to builder2), b) plain Go tests, c) shell. Coordinator leans (a).
 - Push rule for me: run `git log origin/main..main` before each push; only push verified commits.
+- Resumed after /clear (new session, re-registered). #31 a50da5a reviewed vs US-01 (10 scenarios, all @US-01; 2 assumptions kept, told supervisor), pushed …72c2a21, closed.
+- conv batch 2 verified: conventions 5c56dd5 (tilt), c10cd59 (cnpg, cert-manager, detection); `conv lint` ok. Install order cert-manager → CNPG ≥1.30 → Barman plugin → ObjectStore+Cluster; posted on #29 with fixed names.
+- builder2 #28 approved (board: go.mod created in #28, builder2 owns until S01b). builder3 → #37 S03 Gherkin. Installs still unanswered → #29 blocked.
