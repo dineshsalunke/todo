@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T16:50:00Z",
+  "title": "Design System: Todo API review artifacts",
+  "extensions": {
+    "colorMeta": {
+      "ink": { "role": "neutral", "displayName": "Signage Ink", "canonical": "#1a1a1a", "tonalRamp": ["#000000", "#0d0d0d", "#1a1a1a", "#333333", "#555555", "#8a8a8a", "#c8c8c8", "#ececec"] },
+      "m1-core-green": { "role": "primary", "displayName": "M1 Core Green", "canonical": "#0a7a3d", "tonalRamp": ["#04301a", "#065a2d", "#0a7a3d", "#2f9a5c", "#5fb582", "#9ed1b4", "#cfe8d9", "#eef6f1"] },
+      "m2-collaboration-amber": { "role": "secondary", "displayName": "M2 Collaboration Amber", "canonical": "#e0a100", "tonalRamp": ["#4d3700", "#8a6400", "#e0a100", "#e8b730", "#efca66", "#f5dc99", "#faecc6", "#fdf5dc"] },
+      "m3-media-blue": { "role": "secondary", "displayName": "M3 Media Blue", "canonical": "#1d4ed8", "tonalRamp": ["#0b1f5c", "#14388f", "#1d4ed8", "#4a72e0", "#7b97e8", "#aebdf0", "#d5defa", "#eaf0fd"] },
+      "m4-recurring-magenta": { "role": "tertiary", "displayName": "M4 Recurring Magenta", "canonical": "#c2185b", "tonalRamp": ["#520a26", "#8a1141", "#c2185b", "#d14a80", "#de7ca2", "#ebadc4", "#f5d3e0", "#fbebf1"] }
+    },
+    "typographyMeta": {
+      "title": { "displayName": "Title", "purpose": "Page title in the top bar." },
+      "panel-title": { "displayName": "Panel title", "purpose": "Selected slice name in the side panel." },
+      "body": { "displayName": "Body", "purpose": "Story text, table rows, panel copy." },
+      "label": { "displayName": "Label", "purpose": "Station codes, panel section headings, pills." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Dependency arcs drawing in over 0.7s when a slice is selected." }
+    ],
+    "breakpoints": [
+      { "name": "narrow", "value": "900px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Station code badge",
+      "kind": "custom",
+      "refersTo": "station-code-badge",
+      "description": "Milestone-coloured code at the top of the side panel.",
+      "html": "<span class=\"ds-badge\">S06</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 10px; border-radius: 4px; background: #0a7a3d; color: #fff; font: 700 17px 'Helvetica Neue', Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink fill. Used for the empty-state action.",
+      "html": "<button class=\"ds-btn\">Clear filters and search</button>",
+      "css": ".ds-btn { height: 34px; padding: 0 14px; border: 1.5px solid #1a1a1a; border-radius: 4px; background: #1a1a1a; color: #fff; font: 600 13px 'Helvetica Neue', Helvetica, Arial, sans-serif; cursor: pointer; } .ds-btn:hover { background: #000; } .ds-btn:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "White fill with an ink border; secondary actions in the panel.",
+      "html": "<button class=\"ds-btn-ghost\">Show in table</button>",
+      "css": ".ds-btn-ghost { height: 34px; padding: 0 14px; border: 1.5px solid #1a1a1a; border-radius: 4px; background: #fff; color: #1a1a1a; font: 600 13px 'Helvetica Neue', Helvetica, Arial, sans-serif; cursor: pointer; } .ds-btn-ghost:hover { background: #ececec; } .ds-btn-ghost:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 2px; }"
+    },
+    {
+      "name": "Search field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Filters the map and the table together.",
+      "html": "<input class=\"ds-input\" type=\"search\" placeholder=\"Search slices, stories…\">",
+      "css": ".ds-input { width: 240px; height: 34px; padding: 0 10px; border: 1.5px solid #8a8a8a; border-radius: 4px; background: #fff; color: #1a1a1a; font: 13px 'Helvetica Neue', Helvetica, Arial, sans-serif; } .ds-input:hover { border-color: #1a1a1a; } .ds-input:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 2px; } .ds-input::placeholder { color: #666; }"
+    },
+    {
+      "name": "Meta pill",
+      "kind": "chip",
+      "refersTo": "meta-pill",
+      "description": "Milestone and lane tags in the side panel.",
+      "html": "<span class=\"ds-pill\">M1 Core</span>",
+      "css": ".ds-pill { display: inline-block; padding: 3px 10px; border: 1.5px solid #1a1a1a; border-radius: 99px; font: 500 12.5px 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1a1a1a; }"
+    },
+    {
+      "name": "View switch",
+      "kind": "nav",
+      "refersTo": "button-primary",
+      "description": "Segmented control between Diagram and Table; pressed segment is ink.",
+      "html": "<div class=\"ds-seg\"><button aria-pressed=\"true\">Diagram</button><button aria-pressed=\"false\">Table</button></div>",
+      "css": ".ds-seg { display: inline-flex; } .ds-seg button { height: 34px; padding: 0 14px; border: 1.5px solid #1a1a1a; background: #fff; color: #1a1a1a; font: 600 13px 'Helvetica Neue', Helvetica, Arial, sans-serif; cursor: pointer; } .ds-seg button:first-child { border-radius: 4px 0 0 4px; } .ds-seg button:last-child { border-radius: 0 4px 4px 0; margin-left: -1.5px; } .ds-seg button[aria-pressed=true] { background: #1a1a1a; color: #fff; } .ds-seg button:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Line Diagram",
+    "overview": "A transit map for a plan. White ground, ink type, and four saturated line colours, one per milestone. Order and dependencies read first; every detail waits behind a click. The page is a working review tool, not a poster: standard selects, a search field, a segmented view switch, a sortable table and a side panel, with the map as its one distinctive move. It is dense and precise, built for engineers who know what they are looking at. There is no decoration beyond the lines themselves: no shadows, no gradients, no illustration.",
+    "keyCharacteristics": [
+      "White ground, ink #1a1a1a, colour reserved for milestones.",
+      "Lines are 8px rounded strokes; stations are small white dots with a coloured ring.",
+      "2px ink rules divide the shell; 1px grey rules divide content.",
+      "Transit-signage sans in bold for codes, regular for names.",
+      "Operate mode: controls are plain web controls."
+    ],
+    "rules": [
+      { "name": "The Line Colour Rule", "body": "Green, amber, blue and magenta mean M1 to M4 and never anything else. State is carried by ink, not by a fifth colour.", "section": "colors" },
+      { "name": "The Ink Selection Rule", "body": "The selected thing is filled ink with white text, on the map label and in the table row alike.", "section": "colors" },
+      { "name": "The Flat Rule", "body": "Nothing floats. A new surface gets a rule, not a shadow.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep colour for milestones only; show state with ink fills.",
+      "Do use tabular numerals for codes and counts.",
+      "Do keep text at 4.5:1 or better on white; use ink or muted ink, never the amber for text.",
+      "Do let the map fit the viewport; add detail through the side panel.",
+      "Do keep the file self-contained: inline CSS and JS, system fonts, no requests."
+    ],
+    "donts": [
+      "Don't add shadows, gradients or decorative illustration.",
+      "Don't turn the map into a board of equal cards.",
+      "Don't introduce a fifth line colour for status.",
+      "Don't use coloured side borders on rows or callouts."
+    ]
+  }
+}

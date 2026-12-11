@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Todo API — Backlog line diagram</title>
+<style>
+:root {
+  --ink: #1a1a1a;
+  --mute: #555;
+  --faint: #666;
+  --rule: #e3e3e3;
+  --hair: #ececec;
+  --m1: #0a7a3d;
+  --m2: #e0a100;
+  --m3: #1d4ed8;
+  --m4: #c2185b;
+  --m1-tint: #eef6f1;
+  --m2-tint: #fdf5dc;
+  --m3-tint: #eaf0fd;
+  --m4-tint: #fbebf1;
+  --sans: "Helvetica Neue", Helvetica, Arial, "Segoe UI", system-ui, sans-serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { color-scheme: light; scrollbar-color: var(--ink) #fff; }
+body { background: #fff; color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.4; accent-color: var(--ink); caret-color: var(--ink); }
+::selection { background: var(--ink); color: #fff; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 3px; }
+[hidden] { display: none !important; }
+
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 24px; border-bottom: 2px solid var(--ink); }
+.top h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; margin-right: auto; }
+.field { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--mute); }
+select, input[type="search"] { height: 34px; font-size: 13px; border: 1.5px solid #8a8a8a; border-radius: 4px; background: #fff; padding: 0 10px; color: var(--ink); }
+select { padding-right: 28px; appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%231a1a1a'/%3E%3C/svg%3E") no-repeat right 10px center; }
+input[type="search"] { width: 240px; }
+input::placeholder { color: var(--faint); }
+select:hover, input[type="search"]:hover { border-color: var(--ink); }
+.seg { display: inline-flex; }
+.seg button { height: 34px; padding: 0 14px; font-size: 13px; font-weight: 600; border: 1.5px solid var(--ink); }
+.seg button:first-child { border-radius: 4px 0 0 4px; }
+.seg button:last-child { border-radius: 0 4px 4px 0; margin-left: -1.5px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.seg button:not([aria-pressed="true"]):hover { background: var(--hair); }
+.toggle { height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid #8a8a8a; border-radius: 4px; font-size: 13px; font-weight: 600; }
+.toggle:hover { border-color: var(--ink); }
+.toggle[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.toggle svg { width: 22px; height: 8px; }
+
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px 24px; border-bottom: 1px solid var(--rule); font-size: 12.5px; font-weight: 500; }
+.legend .key { display: inline-flex; align-items: center; gap: 8px; }
+.legend .bar { display: block; width: 28px; height: 6px; border-radius: 3px; }
+.legend b { font-weight: 700; }
+.legend .n { color: var(--mute); font-weight: 400; }
+.legend .ring { width: 14px; height: 14px; border: 3px solid var(--ink); border-radius: 50%; background: #fff; }
+.legend .dash { width: 28px; height: 0; border-top: 2px dashed var(--ink); }
+.legend .solid { width: 28px; height: 0; border-top: 2.5px solid var(--ink); }
+.legend .status { margin-left: auto; color: var(--mute); font-variant-numeric: tabular-nums; }
+
+.work { display: flex; flex: 1; min-height: 0; }
+.stage-area { flex: 1; min-width: 0; position: relative; overflow: auto; }
+.map-wrap { min-width: 940px; padding: 8px 8px 24px; }
+.map-wrap svg { display: block; width: 100%; height: calc(100vh - 150px); min-height: 640px; }
+svg text { font-family: var(--sans); }
+.line { fill: none; stroke-width: 8; stroke-linejoin: round; stroke-linecap: round; }
+.st { cursor: pointer; }
+.st .dot { fill: #fff; stroke-width: 5; transition: r 0.2s var(--ease); }
+.st .hit { fill: transparent; }
+.st text { paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.st .code { font-size: 13.5px; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.st .name { font-size: 12.5px; fill: var(--mute); }
+.st .plate { fill: var(--ink); opacity: 0; }
+.st:hover .code, .st:hover .name { fill: var(--ink); text-decoration: underline; }
+.st:focus-visible { outline: none; }
+.st:focus-visible .focus { stroke: var(--ink); stroke-width: 3; }
+.focus { fill: none; stroke: transparent; }
+.st.dim { opacity: 0.22; }
+.st.sel .plate { opacity: 1; }
+.st.sel text { stroke: var(--ink); }
+.st.sel .code, .st.sel .name { fill: #fff; text-decoration: none; }
+.st.related .code { text-decoration: underline; text-underline-offset: 3px; }
+.st.sel .halo { stroke: var(--ink); }
+.halo { fill: none; stroke: transparent; stroke-width: 2; stroke-dasharray: 3 3; }
+.cp-arc { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 7 6; stroke-linecap: round; }
+.dep-arc { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 0.7s var(--ease) forwards; }
+.dep-arc.out { stroke-width: 3; }
+.arrow { fill: var(--ink); }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.m1done { font-size: 12px; font-weight: 700; fill: var(--ink); }
+
+.empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(255, 255, 255, 0.86); }
+.empty div { max-width: 360px; text-align: left; border: 2px solid var(--ink); background: #fff; padding: 20px 22px; border-radius: 4px; }
+.empty h2 { font-size: 18px; margin-bottom: 6px; }
+.empty p { color: var(--mute); margin-bottom: 14px; }
+.btn { height: 34px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 4px; font-weight: 600; font-size: 13px; background: var(--ink); color: #fff; }
+.btn:hover { background: #000; }
+.btn.ghost { background: #fff; color: var(--ink); }
+.btn.ghost:hover { background: var(--hair); }
+
+.table-wrap { padding: 0 24px 32px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+thead th { position: sticky; top: 0; background: #fff; text-align: left; padding: 0; border-bottom: 2px solid var(--ink); z-index: 1; }
+thead button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 12px 10px; font-weight: 700; font-size: 12.5px; text-align: left; }
+thead button:hover { background: var(--hair); }
+thead button[data-dir="1"]::after { content: "▲"; font-size: 9px; }
+thead button[data-dir="-1"]::after { content: "▼"; font-size: 9px; }
+tbody td { padding: 10px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: #f6f6f6; }
+tbody tr.sel { background: var(--ink); color: #fff; }
+tbody tr.sel .sub, tbody tr.sel a { color: #fff; }
+td.num a { font-weight: 700; color: var(--ink); text-decoration: none; font-variant-numeric: tabular-nums; border-bottom: 2px solid var(--ink); }
+tbody tr.sel td.num a { border-bottom-color: #fff; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ms-short { display: none; }
+.nw { white-space: nowrap; margin-right: 6px; }
+.sub { color: var(--mute); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.cp-flag { font-weight: 700; font-size: 12px; }
+
+aside { width: 360px; flex: none; border-left: 2px solid var(--ink); overflow-y: auto; max-height: calc(100vh - 0px); position: sticky; top: 0; align-self: flex-start; height: 100vh; }
+.strip { height: 8px; background: var(--ink); }
+.panel { padding: 20px 24px 28px; }
+.close { display: none; }
+.badge { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 10px; border-radius: 4px; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+.panel h2 { font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -0.015em; margin: 12px 0 8px; text-wrap: balance; }
+.detail { color: var(--mute); font-size: 13px; margin-bottom: 12px; }
+.meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12.5px; margin: 12px 0 8px; }
+.meta span { border: 1.5px solid var(--ink); border-radius: 99px; padding: 3px 10px; font-weight: 500; }
+.meta .cp { background: var(--ink); color: #fff; font-weight: 700; }
+.panel h3 { font-size: 13px; font-weight: 700; border-top: 1.5px solid var(--ink); padding-top: 10px; margin: 20px 0 8px; }
+.story { padding: 6px 0; }
+.story b { font-weight: 700; margin-right: 8px; font-variant-numeric: tabular-nums; }
+.story .d { display: block; color: var(--mute); font-size: 13px; margin-top: 2px; }
+.link-row { display: flex; align-items: baseline; gap: 10px; width: 100%; text-align: left; padding: 5px 0; line-height: 1.35; }
+.link-row b { display: inline-block; min-width: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; font-variant-numeric: tabular-nums; }
+.link-row:hover span { text-decoration: underline; }
+.link-row .dotmark { align-self: center; width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--ink); background: #fff; flex: none; }
+.plain-row { display: flex; gap: 10px; padding: 5px 0; color: var(--mute); }
+.plain-row .dotmark { align-self: center; width: 12px; height: 12px; border-radius: 50%; border: 3px solid #999; background: #fff; flex: none; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { font-size: 12.5px; font-weight: 700; padding: 4px 9px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+.chips button:hover { text-decoration: underline; }
+.none { color: var(--mute); font-size: 13px; }
+.pipeline { list-style: none; counter-reset: stage; }
+.pipeline li { counter-increment: stage; display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--hair); position: relative; }
+.pipeline .node { width: 18px; height: 18px; border: 3px solid #8a8a8a; border-radius: 50%; background: #fff; flex: none; }
+.pipeline .what { font-weight: 600; }
+.pipeline .k { color: var(--mute); font-size: 12px; font-weight: 400; margin-left: 6px; }
+.pipeline .state { margin-left: auto; font-size: 12px; color: var(--mute); white-space: nowrap; }
+.prog { font-size: 12.5px; color: var(--mute); margin-top: 10px; font-variant-numeric: tabular-nums; }
+.jump { margin-top: 20px; display: flex; gap: 8px; flex-wrap: wrap; }
+.hint-title { font-size: 20px; font-weight: 700; margin: 4px 0 8px; }
+.hint p { color: var(--mute); margin-bottom: 10px; }
+.cp-list { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 8px 0 14px; }
+.cp-list button { font-weight: 700; font-size: 12.5px; padding: 3px 8px; border: 1.5px solid var(--ink); border-radius: 4px; }
+.cp-list button:hover { background: var(--ink); color: #fff; }
+kbd { font-family: var(--sans); font-size: 12px; font-weight: 700; border: 1.5px solid var(--ink); border-radius: 3px; padding: 0 5px; }
+
+@media (max-width: 900px) {
+  .top { padding: 12px 16px; }
+  .top h1 { width: 100%; }
+  .field { flex: 1 1 140px; }
+  .field select { flex: 1; min-width: 0; }
+  input[type="search"] { width: 100%; flex: 1 1 100%; }
+  .ms-short { display: inline; }
+  .ms-long { display: none; }
+  .table-wrap { overflow-x: auto; }
+  tbody td, thead button { padding-left: 6px; padding-right: 6px; }
+  .legend { padding: 10px 16px; }
+  .legend .status { margin-left: 0; width: 100%; }
+  .table-wrap { padding: 0 16px 32px; }
+  .hide-narrow { display: none; }
+  aside { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; height: auto; max-height: 62vh; border-left: 0; border-top: 2px solid var(--ink); background: #fff; z-index: 5; }
+  .close { display: inline-flex; position: absolute; top: 18px; right: 16px; height: 34px; align-items: center; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 4px; font-weight: 600; font-size: 13px; background: #fff; }
+  .panel { padding: 16px 16px 24px; }
+  .work { flex-direction: column; }
+  .stage-area { overflow: auto; }
+  body.has-sel .stage-area { padding-bottom: 62vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dep-arc { animation: none; stroke-dashoffset: 0; }
+  .st .dot { transition: none; }
+}
+@media (forced-colors: active) {
+  .st.sel .plate { forced-color-adjust: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>Todo API — Backlog</h1>
+    <label class="field">Milestone
+      <select id="ms-filter" aria-label="Filter by milestone"></select>
+    </label>
+    <label class="field">Lane
+      <select id="lane-filter" aria-label="Filter by lane"></select>
+    </label>
+    <input type="search" id="search" placeholder="Search slices, stories…" aria-label="Search slices and stories">
+    <button class="toggle" id="cp-toggle" aria-pressed="true" title="Draw the critical path on the diagram">
+      <svg viewBox="0 0 22 8" aria-hidden="true"><path d="M1 4h20" stroke="currentColor" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/></svg>
+      Critical path
+    </button>
+    <div class="seg" role="group" aria-label="View">
+      <button id="view-diagram" aria-pressed="true">Diagram</button>
+      <button id="view-table" aria-pressed="false">Table</button>
+    </div>
+  </header>
+  <div class="legend" id="legend"></div>
+  <div class="work">
+    <main class="stage-area" id="stage" aria-label="Backlog">
+      <div class="map-wrap" id="map-wrap"></div>
+      <div class="table-wrap" id="table-wrap" hidden></div>
+      <div class="empty" id="empty" hidden>
+        <div>
+          <h2>No slices match</h2>
+          <p id="empty-why">Nothing fits the current filters and search.</p>
+          <button class="btn" id="clear-filters">Clear filters and search</button>
+        </div>
+      </div>
+    </main>
+    <aside id="panel" aria-label="Selected slice"></aside>
+  </div>
+</div>
+<script>
+const MILESTONES = {
+  M1: { name: "M1 Core", color: "#0a7a3d", tint: "#eef6f1", onColor: "#fff" },
+  M2: { name: "M2 Collaboration", color: "#e0a100", tint: "#fdf5dc", onColor: "#1a1a1a" },
+  M3: { name: "M3 Media", color: "#1d4ed8", tint: "#eaf0fd", onColor: "#fff" },
+  M4: { name: "M4 Recurring", color: "#c2185b", tint: "#fbebf1", onColor: "#fff" },
+};
+const LANES = ["Skeleton", "Auth", "Todos", "Finding", "Reminders", "Ops/obs", "Collaboration", "Media", "Recurring"];
+const SPECIAL_DEPS = {
+  design: "Design phase (architecture, Gherkin, OpenAPI, DBML, test harness)",
+  jobspike: "Job queue spike (research)",
+  obsspike: "Observability spike (research)",
+  M1: "All of M1 (S01 to S21)",
+  M2: "All of M2 (S22 to S28)",
+};
+const PIPELINE = [
+  { what: "Gherkin", note: "e2e spec" },
+  { what: "OpenAPI + codegen", note: "contract" },
+  { what: "DBML", note: "schema" },
+  { what: "e2e tests", note: "harness" },
+  { what: "Implementation", note: "all layers" },
+];
+const CRITICAL_PATH = ["S01", "S03", "S06", "S07", "S15", "S20"];
+const STORIES = {
+  "US-01": ["Sign up", "As a visitor, I want to sign up with my email and a password, so that I can keep my own todos."],
+  "US-02": ["Log in", "As a user, I want to log in with my email and password, so that I get a token for my requests."],
+  "US-02a": ["Stay logged in and log out", "As a user, I want to swap my refresh token for a new access token, and to log out, so that I stay signed in safely."],
+  "US-03": ["Manage API keys", "As a user, I want to create, list and revoke API keys, so that third-party tools can act for me."],
+  "US-04": ["Set my reminder lead time", "As a user, I want to change how long before the due time I get reminders, so that reminders suit me."],
+  "US-05": ["Create a todo", "As a user, I want to create a todo, so that I can track something I need to do."],
+  "US-06": ["View a todo", "As a user, I want to view one of my todos, so that I can see its details."],
+  "US-07": ["Update a todo", "As a user, I want to change a todo's title, description, due date, priority, project or tags, so that it stays correct."],
+  "US-08": ["Mark a todo done or not done", "As a user, I want to mark a todo done, or undo that, so that I can track progress."],
+  "US-09": ["Delete a todo", "As a user, I want to delete a todo, so that it stops cluttering my list."],
+  "US-10": ["Manage projects", "As a user, I want to create, rename and list my projects, so that I can group my todos."],
+  "US-11": ["Delete a project", "As a user, I want to delete a project, so that I can drop work I no longer need."],
+  "US-12": ["Move a todo between projects", "As a user, I want to move a todo into another project, or out of any project, so that I can reorganise."],
+  "US-13": ["Manage tags", "As a user, I want to create, rename, list and delete tags, so that I can label todos my own way."],
+  "US-14": ["Tag a todo", "As a user, I want to add and remove tags on a todo, so that I can find related work."],
+  "US-15": ["Filter todos", "As a user, I want to filter my todos by project, tag, priority, done state and due date range, so that I see only what matters now."],
+  "US-16": ["Sort todos", "As a user, I want to sort my todos by due date, priority, created date or updated date, ascending or descending, so that the most useful ones come first."],
+  "US-17": ["Search todos", "As a user, I want to search my todos by words in the title and description, so that I can find one fast."],
+  "US-18": ["Page through results", "As a user or integration, I want lists to come in pages with a cursor, so that large lists stay fast."],
+  "US-19": ["Get a reminder before a todo is due", "As a user, I want a reminder before a todo is due, so that I don't miss it."],
+  "US-20": ["Receive reminders by webhook", "As a user or integration, I want to register a webhook URL for reminders, so that my own systems get them."],
+  "US-21": ["Fast reads", "As a user, I want repeated reads to be fast, so that the app feels instant."],
+  "US-22": ["Rate limits", "As an operator, I want requests limited per user and per API key, so that one client can't overload the service."],
+  "US-23": ["Health and readiness checks", "As an operator, I want liveness and readiness endpoints, so that the platform knows when to restart or route traffic."],
+  "US-24": ["Structured logs with request IDs", "As an operator, I want one structured log line per request, tied together by a request ID, so that I can follow a request."],
+  "US-25": ["Tracing", "As an operator, I want spans for each request across transport, service, storage, cache and jobs, so that I can see where time goes."],
+  "US-26": ["Metrics", "As an operator, I want lightweight metrics, so that I can watch traffic, errors, latency and the job queue."],
+  "US-27": ["Manage checklist items", "As a user, I want to add, edit and delete checklist items on a todo, so that I can break it into steps."],
+  "US-28": ["Check off items", "As a user, I want to check and uncheck checklist items, so that I can track the steps."],
+  "US-29": ["Reorder items", "As a user, I want to reorder checklist items, so that they follow the order I work in."],
+  "US-30": ["Invite someone to a project", "As a project owner, I want to invite a registered user to my project as a viewer or an editor, so that we can work on it together."],
+  "US-31": ["Invite someone to a single todo", "As a todo owner, I want to invite a registered user to a todo that isn't in any project, so that we can share just that one."],
+  "US-32": ["Answer invites", "As a user, I want to see my pending invites and accept or decline them, so that I choose what I join."],
+  "US-33": ["See what's shared with me", "As a collaborator, I want todos and projects shared with me to show up in my lists, so that I can work on them."],
+  "US-34": ["Manage who has access", "As an owner, I want to see who has access, change their role and remove them, so that I stay in control."],
+  "US-35": ["What collaborators can do", "As an owner, I want viewers to only read, and editors to also change things, so that my data stays safe."],
+  "US-35a": ["Reminders for collaborators", "As an editor, I want reminders for todos shared with me, so that I don't miss shared work."],
+  "US-36": ["Upload an attachment", "As a user, I want to attach an image, video, audio file or document to a todo, so that everything I need is in one place."],
+  "US-37": ["List and download attachments", "As a user, I want to list a todo's attachments and download them, so that I can use them."],
+  "US-38": ["Delete an attachment", "As a user, I want to delete an attachment, so that it no longer takes space or counts against the limit."],
+  "US-39": ["Thumbnails", "As a user, I want thumbnails for images and videos, so that I can see what a file is without downloading it."],
+  "US-40": ["Recurring todos", "As a user, I want a todo to repeat daily or weekly, so that routine work is created for me."],
+};
+const RAW_SLICES = [
+  ["S01", "Skeleton", "Walking skeleton", "go-kit service, config, SQLite migrations, Valkey client, liveness and readiness, request IDs, JSON logs, docker compose, CI", "M1", "Skeleton", ["23", "24"], ["design"]],
+  ["S02", "Sign up", "Sign up", "", "M1", "Skeleton", ["01"], ["S01"]],
+  ["S03", "Log in + JWT", "Log in, plus JWT auth middleware", "", "M1", "Skeleton", ["02"], ["S02"]],
+  ["S04", "Refresh tokens", "Refresh tokens (rotation, reuse detection) and log out", "", "M1", "Auth", ["02a"], ["S03"]],
+  ["S05", "API keys", "API keys: create, list, revoke, and auth by key", "", "M1", "Auth", ["03"], ["S03"]],
+  ["S06", "Create and view todo", "Create and view a todo", "", "M1", "Skeleton", ["05", "06"], ["S03"]],
+  ["S07", "Update, mark done", "Update a todo and mark it done or not done", "", "M1", "Todos", ["07", "08"], ["S06"]],
+  ["S08", "Soft-delete", "Soft-delete a todo", "", "M1", "Todos", ["09"], ["S06"]],
+  ["S09", "Projects", "Projects: create, rename, list, and move todos between them", "", "M1", "Todos", ["10", "12"], ["S06"]],
+  ["S10", "Delete project", "Delete a project and its todos", "", "M1", "Todos", ["11"], ["S09", "S08"]],
+  ["S11", "Tags", "Tags: manage tags and tag todos", "", "M1", "Todos", ["13", "14"], ["S06"]],
+  ["S12", "Cursor paging", "List todos with cursor paging", "", "M1", "Finding", ["18"], ["S06"]],
+  ["S13", "Filter and sort", "Filter and sort todos", "", "M1", "Finding", ["15", "16"], ["S12", "S09", "S11"]],
+  ["S14", "Search (FTS5)", "Search todos (SQLite FTS5)", "", "M1", "Finding", ["17"], ["S12"]],
+  ["S15", "Job queue, reminders", "Job queue and reminders on the log channel, with reschedule and cancel on every todo change", "", "M1", "Reminders", ["19"], ["S07", "S08", "jobspike"]],
+  ["S16", "Lead time", "Reminder lead time setting", "", "M1", "Reminders", ["04"], ["S15"]],
+  ["S17", "Webhook channel", "Webhook reminder channel (signed, retried)", "", "M1", "Reminders", ["20"], ["S15"]],
+  ["S18", "Valkey read cache", "Read cache in Valkey, with invalidation on write", "", "M1", "Finding", ["21"], ["S13"]],
+  ["S19", "Rate limiting", "Rate limiting per user and per API key", "", "M1", "Auth", ["22"], ["S05"]],
+  ["S20", "Tracing", "Tracing across layers and jobs", "", "M1", "Ops/obs", ["25"], ["S15", "obsspike"]],
+  ["S21", "Metrics", "Metrics for requests and the job queue", "", "M1", "Ops/obs", ["26"], ["S15", "obsspike"]],
+  ["S22", "Checklist items", "Checklist items: add, edit, delete, check, uncheck", "", "M2", "Collaboration", ["27", "28"], ["M1"]],
+  ["S23", "Reorder checklist", "Reorder checklist items", "", "M2", "Collaboration", ["29"], ["S22"]],
+  ["S24", "Project invites", "Project invites: send, list, accept, decline", "", "M2", "Collaboration", ["30", "32"], ["M1"]],
+  ["S25", "Shared access", "Shared project access with view and edit roles, in reads, lists and search", "", "M2", "Collaboration", ["33", "35"], ["S24"]],
+  ["S26", "Single-todo invites", "Single-todo invites, including the \"moved into a project\" rule", "", "M2", "Collaboration", ["31"], ["S25"]],
+  ["S27", "Manage access", "Manage access: list, change role, remove (cache included)", "", "M2", "Collaboration", ["34"], ["S25"]],
+  ["S28", "Collaborator reminders", "Reminders for owners and editors", "", "M2", "Collaboration", ["35a"], ["S25", "S15"]],
+  ["S29", "MinIO upload", "MinIO setup, pre-signed upload link, confirm upload, with limits and type checks", "", "M3", "Media", ["36"], ["M1"]],
+  ["S30", "List and download", "List and download attachments", "", "M3", "Media", ["37"], ["S29"]],
+  ["S31", "Delete attachments", "Delete attachments (background clean-up)", "", "M3", "Media", ["38"], ["S29"]],
+  ["S32", "Image thumbnails", "Image thumbnails", "", "M3", "Media", ["39"], ["S29"]],
+  ["S33", "Video thumbnails", "Video thumbnails (ffmpeg)", "", "M3", "Media", ["39"], ["S32"]],
+  ["S34", "Attachment access", "Collaborator access to attachments (viewers read, editors manage)", "", "M3", "Media", ["35"], ["S29", "M2"]],
+  ["S35", "Recurring todos", "Daily and weekly recurring todos", "", "M4", "Recurring", ["40"], ["M1"]],
+];
+const SLICES = RAW_SLICES.map(([code, label, title, detail, ms, lane, stories, deps]) => ({
+  code, label, title, detail, ms, lane, deps,
+  stories: stories.map((id) => "US-" + id),
+}));
+const BY_CODE = Object.fromEntries(SLICES.map((slice) => [slice.code, slice]));
+const isSlice = (dep) => dep in BY_CODE;
+SLICES.forEach((slice) => { slice.unlocks = SLICES.filter((other) => other.deps.includes(slice.code)).map((other) => other.code); });
+const isInterchange = (slice) => slice.deps.some((dep) => (isSlice(dep) ? BY_CODE[dep].ms !== slice.ms : dep in MILESTONES));
+
+const POS = {};
+SLICES.slice(0, 8).forEach((slice, i) => { POS[slice.code] = { x: 60 + 120 * i, y: 100, side: "b" }; });
+SLICES.slice(8, 15).forEach((slice, i) => { POS[slice.code] = { x: 900 - 120 * i, y: 280, side: "b" }; });
+SLICES.slice(15, 20).forEach((slice, i) => { POS[slice.code] = { x: 180 + 120 * i, y: 460, side: "b" }; });
+POS.S21 = { x: 780, y: 460, side: "a" };
+SLICES.slice(21, 28).forEach((slice, i) => { POS[slice.code] = { x: 680 - 100 * i, y: 570, side: "b" }; });
+SLICES.slice(28, 31).forEach((slice, i) => { POS[slice.code] = { x: 940, y: 555 + 62 * i, side: "r" }; });
+SLICES.slice(31, 34).forEach((slice, i) => { POS[slice.code] = { x: 780 - 120 * i, y: 765, side: "b" }; });
+POS.S35 = { x: 960, y: 380, side: "a" };
+const M1_END = { x: 780, y: 460 };
+
+const LINES = [
+  { ms: "M4", d: "M780 460 L860 380 H1010" },
+  { ms: "M3", d: "M780 460 H860 L940 520 V705 L880 765 H500" },
+  { ms: "M2", d: "M780 460 V530 L740 570 H40" },
+  { ms: "M1", d: "M60 100 H960 L1020 160 V220 L960 280 H120 L60 340 V400 L120 460 H780" },
+];
+
+const state = { view: "diagram", code: null, ms: "all", lane: "all", query: "", sortKey: "code", sortDir: 1, critical: true };
+const $ = (id) => document.getElementById(id);
+const SVG_NS = "http://www.w3.org/2000/svg";
+const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const svgEl = (tag, attrs = {}) => {
+  const node = document.createElementNS(SVG_NS, tag);
+  Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+  return node;
+};
+
+const storyText = (slice) => slice.stories.map((id) => id + " " + STORIES[id].join(" ")).join(" ");
+const haystack = (slice) => [slice.code, slice.label, slice.title, slice.detail, MILESTONES[slice.ms].name, slice.lane, storyText(slice)].join(" ").toLowerCase();
+const matches = (slice) => {
+  if (state.ms !== "all" && slice.ms !== state.ms) return false;
+  if (state.lane !== "all" && slice.lane !== state.lane) return false;
+  const terms = state.query.toLowerCase().split(/\s+/).filter(Boolean);
+  const text = haystack(slice);
+  return terms.every((term) => text.includes(term));
+};
+const visibleSlices = () => SLICES.filter(matches);
+
+function wrapLabel(text, maxChars) {
+  const lines = [];
+  text.split(" ").forEach((word) => {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && (last + " " + word).length <= maxChars) lines[lines.length - 1] = last + " " + word;
+    else lines.push(word);
+  });
+  return lines;
+}
+
+function labelOrigin(pos, lineCount) {
+  if (pos.side === "b") return { x: pos.x, y: pos.y + 30, anchor: "middle" };
+  if (pos.side === "a") return { x: pos.x, y: pos.y - 22 - 15 * lineCount, anchor: "middle" };
+  return { x: pos.x + 24, y: pos.y + 4 - 7.5 * lineCount, anchor: "start" };
+}
+
+function buildStation(slice) {
+  const pos = POS[slice.code];
+  const color = MILESTONES[slice.ms].color;
+  const ring = isInterchange(slice) || slice.code === "S21";
+  const group = svgEl("g", { class: "st", "data-code": slice.code, tabindex: 0, role: "button", "aria-label": slice.code + " " + slice.title + ", " + MILESTONES[slice.ms].name });
+  group.append(svgEl("circle", { class: "focus", cx: pos.x, cy: pos.y, r: 20 }));
+  group.append(svgEl("circle", { class: "halo", cx: pos.x, cy: pos.y, r: 20 }));
+  group.append(svgEl("circle", { class: "dot", cx: pos.x, cy: pos.y, r: ring ? 12 : 8, stroke: ring ? "#1a1a1a" : color }));
+  const lines = wrapLabel(slice.label, 15).slice(0, 2);
+  const origin = labelOrigin(pos, lines.length);
+  const text = svgEl("text", { "text-anchor": origin.anchor, x: origin.x, y: origin.y });
+  const code = svgEl("tspan", { class: "code" });
+  code.textContent = slice.code;
+  text.append(code);
+  lines.forEach((line) => {
+    const span = svgEl("tspan", { class: "name", x: origin.x, dy: 15 });
+    span.textContent = line;
+    text.append(span);
+  });
+  group.append(svgEl("rect", { class: "plate", rx: 4 }), text);
+  group.append(svgEl("rect", { class: "hit", x: pos.x - 50, y: pos.y - 24, width: 100, height: 70 }));
+  return group;
+}
+
+function buildMarkers() {
+  const defs = svgEl("defs");
+  const marker = svgEl("marker", { id: "arrowhead", viewBox: "0 0 10 10", refX: 7, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" });
+  marker.append(svgEl("path", { class: "arrow", d: "M0 0L10 5L0 10z" }));
+  defs.append(marker);
+  return defs;
+}
+
+function buildMap() {
+  const svg = svgEl("svg", { viewBox: "0 -50 1080 910", role: "group", "aria-label": "Backlog line diagram. Each station is a slice." });
+  svg.append(buildMarkers());
+  LINES.forEach((line) => svg.append(svgEl("path", { class: "line", stroke: MILESTONES[line.ms].color, d: line.d })));
+  const m1done = svgEl("text", { class: "m1done", x: 804, y: 492 });
+  m1done.textContent = "M1 done";
+  svg.append(m1done);
+  svg.append(svgEl("g", { id: "cp-layer" }), svgEl("g", { id: "edge-layer" }));
+  SLICES.forEach((slice) => svg.append(buildStation(slice)));
+  return svg;
+}
+
+function arcPath(from, to) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dist = Math.hypot(dx, dy);
+  const bulge = Math.min(dist * 0.28, 130);
+  let nx = -dy / dist;
+  let ny = dx / dist;
+  if (ny > 0 || (ny === 0 && nx < 0)) { nx = -nx; ny = -ny; }
+  const cx = (from.x + to.x) / 2 + nx * bulge;
+  const cy = (from.y + to.y) / 2 + ny * bulge;
+  return "M" + from.x + " " + from.y + " Q" + cx + " " + cy + " " + to.x + " " + to.y;
+}
+
+const pointFor = (code) => (code === "M1" ? M1_END : POS[code]);
+const trimEnd = (from, to, gap) => {
+  const dist = Math.hypot(to.x - from.x, to.y - from.y);
+  const t = Math.max(0, 1 - gap / dist);
+  return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+};
+
+function drawArc(layer, edge, className) {
+  const from = pointFor(edge.from);
+  const to = pointFor(edge.to);
+  if (!from || !to) return;
+  const start = trimEnd(to, from, 15);
+  const end = trimEnd(from, to, 17);
+  layer.append(svgEl("path", { class: className, d: arcPath(start, end), pathLength: 1, "marker-end": "url(#arrowhead)" }));
+}
+
+function renderCriticalPath() {
+  const layer = $("cp-layer");
+  layer.replaceChildren();
+  if (!state.critical) return;
+  CRITICAL_PATH.slice(1).forEach((code, i) => drawArc(layer, { from: CRITICAL_PATH[i], to: code }, "cp-arc"));
+  layer.querySelectorAll("path").forEach((path) => path.removeAttribute("pathLength"));
+}
+
+function selectionEdges(slice) {
+  const incoming = slice.deps.filter((dep) => isSlice(dep) || dep === "M1").map((dep) => ({ from: dep, to: slice.code }));
+  const outgoing = slice.unlocks.map((code) => ({ from: slice.code, to: code }));
+  return incoming.concat(outgoing);
+}
+
+function renderEdges() {
+  const layer = $("edge-layer");
+  layer.replaceChildren();
+  const slice = BY_CODE[state.code];
+  if (!slice) return;
+  selectionEdges(slice).forEach((edge) => drawArc(layer, edge, "dep-arc"));
+}
+
+function sizePlates() {
+  document.querySelectorAll(".st").forEach((group) => {
+    const box = group.querySelector("text").getBBox();
+    const plate = group.querySelector(".plate");
+    plate.setAttribute("x", box.x - 6);
+    plate.setAttribute("y", box.y - 2);
+    plate.setAttribute("width", box.width + 12);
+    plate.setAttribute("height", box.height + 4);
+  });
+}
+
+function updateStations() {
+  const selected = BY_CODE[state.code];
+  const related = selected ? new Set(selected.deps.concat(selected.unlocks)) : new Set();
+  document.querySelectorAll(".st").forEach((group) => {
+    const code = group.dataset.code;
+    group.classList.toggle("dim", !matches(BY_CODE[code]));
+    group.classList.toggle("sel", code === state.code);
+    group.classList.toggle("related", related.has(code));
+    group.setAttribute("aria-pressed", String(code === state.code));
+  });
+}
+
+const msChip = (slice) => {
+  const ms = MILESTONES[slice.ms];
+  return '<span class="pill" style="background:' + ms.tint + ';color:#1a1a1a;box-shadow:inset 0 0 0 1.5px ' + ms.color + '"><span class="ms-short">' + slice.ms + '</span><span class="ms-long">' + esc(ms.name) + "</span></span>";
+};
+
+const depsText = (slice) => slice.deps.map((dep) => (isSlice(dep) ? dep : SPECIAL_DEPS[dep].split(" (")[0])).join(", ");
+
+const SORTERS = {
+  code: (a, b) => a.code.localeCompare(b.code),
+  title: (a, b) => a.title.localeCompare(b.title),
+  ms: (a, b) => a.ms.localeCompare(b.ms) || a.code.localeCompare(b.code),
+  lane: (a, b) => a.lane.localeCompare(b.lane) || a.code.localeCompare(b.code),
+  stories: (a, b) => a.stories.length - b.stories.length || a.code.localeCompare(b.code),
+  deps: (a, b) => a.deps.length - b.deps.length || a.code.localeCompare(b.code),
+  critical: (a, b) => CRITICAL_PATH.includes(b.code) - CRITICAL_PATH.includes(a.code) || a.code.localeCompare(b.code),
+};
+const COLUMNS = [
+  ["code", "Slice"], ["title", "What it delivers"], ["ms", "Milestone"], ["lane", "Lane"],
+  ["stories", "Stories"], ["deps", "Depends on"], ["critical", "Critical path"],
+];
+
+function tableHead() {
+  const cells = COLUMNS.map(([key, name]) => {
+    const dir = state.sortKey === key ? state.sortDir : 0;
+    const sortLabel = dir === 0 ? "none" : dir === 1 ? "ascending" : "descending";
+    const narrow = ["lane", "stories", "deps", "critical"].includes(key) ? ' class="hide-narrow"' : "";
+    return "<th" + narrow + ' scope="col" aria-sort="' + sortLabel + '"><button data-sort="' + key + '" data-dir="' + dir + '">' + name + "</button></th>";
+  });
+  return "<thead><tr>" + cells.join("") + "</tr></thead>";
+}
+
+function tableRow(slice) {
+  const isCritical = CRITICAL_PATH.includes(slice.code);
+  const cls = slice.code === state.code ? ' class="sel"' : "";
+  const ids = slice.stories.map((id) => '<span class="nw">' + id + "</span>").join(" ");
+  return "<tr" + cls + ' data-code="' + slice.code + '">'
+    + '<td class="num"><a href="#table/' + slice.code + '">' + slice.code + "</a></td>"
+    + "<td>" + esc(slice.title) + "</td>"
+    + "<td>" + msChip(slice) + "</td>"
+    + '<td class="hide-narrow">' + esc(slice.lane) + "</td>"
+    + '<td class="sub hide-narrow">' + ids + "</td>"
+    + '<td class="sub hide-narrow">' + esc(depsText(slice)) + "</td>"
+    + '<td class="hide-narrow">' + (isCritical ? '<span class="cp-flag">Step ' + (CRITICAL_PATH.indexOf(slice.code) + 1) + " of 6</span>" : '<span class="sub">–</span>') + "</td></tr>";
+}
+
+function renderTable() {
+  const rows = visibleSlices().sort((a, b) => state.sortDir * SORTERS[state.sortKey](a, b));
+  $("table-wrap").innerHTML = "<table>" + tableHead() + "<tbody>" + rows.map(tableRow).join("") + "</tbody></table>";
+}
+
+function renderLegend() {
+  const keys = Object.entries(MILESTONES).map(([id, ms]) => {
+    const count = SLICES.filter((slice) => slice.ms === id).length;
+    return '<span class="key"><i class="bar" style="background:' + ms.color + '"></i><b>' + ms.name + '</b><span class="n">' + count + (id === "M1" ? " slices" : "") + "</span></span>";
+  });
+  keys.push('<span class="key"><span class="ring"></span>Interchange (cross-line dependency)</span>');
+  keys.push('<span class="key"><i class="dash"></i>Critical path</span>');
+  keys.push('<span class="key"><i class="solid"></i>Selected slice links</span>');
+  keys.push('<span class="status" id="status" role="status"></span>');
+  $("legend").innerHTML = keys.join("");
+}
+
+function renderStatus() {
+  const shown = visibleSlices().length;
+  $("status").textContent = shown + " of " + SLICES.length + " slices shown";
+}
+
+function stageList() {
+  return '<ol class="pipeline">' + PIPELINE.map((stage) => '<li><span class="node"></span><span class="what">' + stage.what + '<span class="k">' + stage.note + '</span></span><span class="state">Not started</span></li>').join("") + "</ol>";
+}
+
+function storiesBlock(slice) {
+  return slice.stories.map((id) => '<div class="story"><b>' + id + "</b>" + esc(STORIES[id][0]) + '<span class="d">' + esc(STORIES[id][1]) + "</span></div>").join("");
+}
+
+function dependsBlock(slice) {
+  return slice.deps.map((dep) => {
+    if (isSlice(dep)) return '<button class="link-row" data-jump="' + dep + '"><i class="dotmark"></i><span><b>' + dep + "</b>" + esc(BY_CODE[dep].title) + "</span></button>";
+    return '<div class="plain-row"><i class="dotmark"></i><span>' + esc(SPECIAL_DEPS[dep]) + "</span></div>";
+  }).join("");
+}
+
+function unlocksBlock(slice) {
+  if (slice.unlocks.length === 0) return '<p class="none">Nothing waits on this slice.</p>';
+  return '<div class="chips">' + slice.unlocks.map((code) => {
+    const ms = MILESTONES[BY_CODE[code].ms];
+    return '<button data-jump="' + code + '" style="background:' + ms.tint + ';box-shadow:inset 0 0 0 1.5px ' + ms.color + '" title="' + esc(BY_CODE[code].title) + '">' + code + "</button>";
+  }).join("") + "</div>";
+}
+
+function cpPill(slice) {
+  const step = CRITICAL_PATH.indexOf(slice.code);
+  return step < 0 ? "" : '<span class="cp">Critical path, step ' + (step + 1) + " of 6</span>";
+}
+
+function sliceHtml(slice) {
+  const ms = MILESTONES[slice.ms];
+  const detail = slice.detail ? '<p class="detail">' + esc(slice.detail) + "</p>" : "";
+  const other = state.view === "diagram" ? "table" : "diagram";
+  return '<div class="strip" style="background:' + ms.color + '"></div><div class="panel">'
+    + '<button class="close" data-close>Close</button>'
+    + '<span class="badge" style="background:' + ms.color + ";color:" + ms.onColor + '">' + slice.code + "</span>"
+    + "<h2>" + esc(slice.title) + "</h2>" + detail
+    + '<div class="meta"><span>' + esc(ms.name) + "</span><span>" + esc(slice.lane) + " lane</span>" + cpPill(slice) + "</div>"
+    + "<h3>Stories</h3>" + storiesBlock(slice)
+    + "<h3>Depends on</h3>" + dependsBlock(slice)
+    + "<h3>Unblocks</h3>" + unlocksBlock(slice)
+    + "<h3>Pipeline</h3>" + stageList() + '<p class="prog">0 of 5 stages started</p>'
+    + '<div class="jump"><button class="btn ghost" data-view="' + other + '">Show in ' + other + "</button></div></div>";
+}
+
+function hintHtml() {
+  const buttons = CRITICAL_PATH.map((code) => '<button data-jump="' + code + '">' + code + "</button>").join('<span aria-hidden="true">→</span>');
+  return '<div class="strip"></div><div class="panel hint">'
+    + '<p class="hint-title">Select a slice</p>'
+    + "<p>Click a station or a table row to read its stories, dependencies and pipeline.</p>"
+    + "<h3>Critical path</h3>"
+    + '<div class="cp-list">' + buttons + "</div>"
+    + "<p>The longest chain of dependent slices. A delay on any of these delays everything after it.</p>"
+    + "<h3>Keyboard</h3>"
+    + "<p><kbd>Tab</kbd> into the map, <kbd>←</kbd> <kbd>→</kbd> move between stations, <kbd>Enter</kbd> selects, <kbd>Esc</kbd> clears, <kbd>/</kbd> searches.</p></div>";
+}
+
+function renderPanel() {
+  const slice = BY_CODE[state.code];
+  $("panel").innerHTML = slice ? sliceHtml(slice) : hintHtml();
+  document.body.classList.toggle("has-sel", Boolean(slice));
+  $("panel").hidden = !slice && isNarrow();
+}
+
+const isNarrow = () => window.matchMedia("(max-width: 900px)").matches;
+
+function renderEmpty() {
+  const none = visibleSlices().length === 0;
+  $("empty").hidden = !none;
+  if (none) $("empty-why").textContent = "Nothing fits " + describeFilters() + ".";
+}
+
+function describeFilters() {
+  const parts = [];
+  if (state.query) parts.push("“" + state.query + "”");
+  if (state.ms !== "all") parts.push(MILESTONES[state.ms].name);
+  if (state.lane !== "all") parts.push("the " + state.lane + " lane");
+  return parts.join(" in ") || "the current filters";
+}
+
+function renderView() {
+  const isTable = state.view === "table";
+  $("map-wrap").hidden = isTable;
+  $("table-wrap").hidden = !isTable;
+  $("view-diagram").setAttribute("aria-pressed", String(!isTable));
+  $("view-table").setAttribute("aria-pressed", String(isTable));
+  $("cp-toggle").hidden = isTable;
+}
+
+function render() {
+  renderView();
+  renderTable();
+  updateStations();
+  renderCriticalPath();
+  renderEdges();
+  renderPanel();
+  renderStatus();
+  renderEmpty();
+}
+
+function parseHash() {
+  const parts = location.hash.replace(/^#/, "").split("/").filter(Boolean);
+  const view = parts[0] === "table" ? "table" : "diagram";
+  const code = parts.find((part) => part in BY_CODE) || null;
+  return { view, code };
+}
+
+function writeHash() {
+  const path = [state.view === "table" ? "table" : "", state.code || ""].filter(Boolean).join("/");
+  const next = path ? "#" + path : location.pathname + location.search;
+  if (location.hash.replace(/^#/, "") !== path) history.pushState(null, "", next);
+}
+
+function applyHash() {
+  const { view, code } = parseHash();
+  state.view = view;
+  state.code = code;
+  render();
+  if (code) scrollIntoView(code);
+}
+
+function scrollIntoView(code) {
+  const target = state.view === "table" ? document.querySelector('tr[data-code="' + code + '"]') : document.querySelector('.st[data-code="' + code + '"]');
+  if (target) target.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+function select(code) {
+  state.code = code;
+  writeHash();
+  render();
+  scrollIntoView(code);
+}
+
+function setView(view) {
+  state.view = view;
+  writeHash();
+  render();
+  if (state.code) scrollIntoView(state.code);
+}
+
+function moveFocus(from, step) {
+  const stations = Array.from(document.querySelectorAll(".st:not(.dim)"));
+  const index = stations.indexOf(from);
+  const next = stations[Math.max(0, Math.min(stations.length - 1, index + step))];
+  if (next) next.focus();
+}
+
+function onMapKey(event) {
+  const station = event.target.closest(".st");
+  if (!station) return;
+  const steps = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+  if (event.key in steps) { event.preventDefault(); moveFocus(station, steps[event.key]); return; }
+  if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(station.dataset.code); }
+}
+
+function onMapClick(event) {
+  const station = event.target.closest(".st");
+  if (station) select(station.dataset.code);
+}
+
+function onTableClick(event) {
+  const sortButton = event.target.closest("[data-sort]");
+  if (sortButton) { sortBy(sortButton.dataset.sort); return; }
+  const row = event.target.closest("tr[data-code]");
+  if (!row) return;
+  event.preventDefault();
+  select(row.dataset.code);
+}
+
+function sortBy(key) {
+  state.sortDir = state.sortKey === key ? -state.sortDir : 1;
+  state.sortKey = key;
+  renderTable();
+  const header = document.querySelector('[data-sort="' + key + '"]');
+  if (header) header.focus();
+}
+
+function onPanelClick(event) {
+  const jump = event.target.closest("[data-jump]");
+  if (jump) { select(jump.dataset.jump); return; }
+  const view = event.target.closest("[data-view]");
+  if (view) { setView(view.dataset.view); return; }
+  if (event.target.closest("[data-close]")) select(null);
+}
+
+function clearFilters() {
+  state.ms = "all";
+  state.lane = "all";
+  state.query = "";
+  $("ms-filter").value = "all";
+  $("lane-filter").value = "all";
+  $("search").value = "";
+  render();
+}
+
+function onGlobalKey(event) {
+  const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName);
+  if (event.key === "/" && !typing) { event.preventDefault(); $("search").focus(); return; }
+  if (event.key === "Escape" && !typing && state.code) select(null);
+  if (event.key === "Escape" && event.target === $("search") && state.query) { $("search").value = ""; state.query = ""; render(); }
+}
+
+function fillSelect(node, options) {
+  node.innerHTML = [["all", node.id === "ms-filter" ? "All milestones" : "All lanes"]].concat(options).map(([value, label]) => '<option value="' + value + '">' + esc(label) + "</option>").join("");
+}
+
+function bindControls() {
+  fillSelect($("ms-filter"), Object.entries(MILESTONES).map(([id, ms]) => [id, ms.name]));
+  fillSelect($("lane-filter"), LANES.map((lane) => [lane, lane]));
+  $("ms-filter").addEventListener("change", (event) => { state.ms = event.target.value; render(); });
+  $("lane-filter").addEventListener("change", (event) => { state.lane = event.target.value; render(); });
+  $("search").addEventListener("input", (event) => { state.query = event.target.value.trim(); render(); });
+  $("cp-toggle").addEventListener("click", (event) => {
+    state.critical = !state.critical;
+    event.currentTarget.setAttribute("aria-pressed", String(state.critical));
+    renderCriticalPath();
+  });
+  $("view-diagram").addEventListener("click", () => setView("diagram"));
+  $("view-table").addEventListener("click", () => setView("table"));
+  $("clear-filters").addEventListener("click", clearFilters);
+  $("map-wrap").addEventListener("click", onMapClick);
+  $("map-wrap").addEventListener("keydown", onMapKey);
+  $("table-wrap").addEventListener("click", onTableClick);
+  $("panel").addEventListener("click", onPanelClick);
+  document.addEventListener("keydown", onGlobalKey);
+  window.addEventListener("hashchange", applyHash);
+  window.addEventListener("popstate", applyHash);
+}
+
+function init() {
+  renderLegend();
+  $("map-wrap").append(buildMap());
+  bindControls();
+  sizePlates();
+  applyHash();
+  const noHash = !location.hash;
+  if (noHash && isNarrow()) setView("table");
+  if (noHash && !isNarrow()) { state.code = "S06"; render(); }
+}
+
+init();
+</script>
+</body>
+</html>
