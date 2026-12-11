@@ -19,7 +19,7 @@ Plan a multi-user todo API (Go, go-kit, Valkey, MinIO, k8s microservices), build
 - Decision page server on 127.0.0.1:63201 may still be running (impeccable daemon); harmless.
 
 ## In progress
-- Architecture decisions recorded on the board (split confirmed, gRPC, monorepo, Kustomize, Docker local / Helm deploy for Valkey+MinIO). Added to R03 brief, but NOT delivered to the platform worker: SendMessage to todo-platform failed (not reachable) and `fleet status` showed no worker rows yet. UPDATE: delivered later. Claims cleared for events (R01), platform (R03, told to re-read brief), obs (R02). Workers reply via uds socket addresses in their messages (names like todo-platform did not resolve). Not yet heard from: artifacts (A01), issues (I01 pilot).
+- Architecture decisions recorded on the board (split confirmed, gRPC, monorepo, Kustomize, Docker local / Helm deploy for Valkey+MinIO). Added to R03 brief, but NOT delivered to the platform worker: SendMessage to todo-platform failed (not reachable) and `fleet status` showed no worker rows yet. CORRECTION: my "clear" replies to events, platform and obs were HELD by those sessions (they run in bypass mode, I don't), so NOT delivered unless the user approved them in each worker's tab. After resume, check `fleet read <name>` and resend if needed. Claims cleared for events (R01), platform (R03, told to re-read brief), obs (R02). Workers reply via uds socket addresses in their messages (names like todo-platform did not resolve). Not yet heard from: artifacts (A01), issues (I01 pilot).
 - Database DECIDED by user: SQLite per service (in board + R03 brief). Still open: gateway (platform worker recommends).
 
 ## Uncommitted
