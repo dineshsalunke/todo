@@ -14,7 +14,8 @@ Plan a multi-user todo API (Go, go-kit, Valkey, MinIO, k8s microservices), build
 - impeccable: PRODUCT.md written (uncommitted; worker A01 commits it). Direction round done: user chose "The Line Diagram" (pick card); telemetry sent.
 
 ## State
-- Worker `artifacts` (todo-artifacts, sonnet) running brief A01 → docs/artifacts/backlog.html.
+- 5 workers running (see board Tasks): artifacts (A01 backlog.html), issues (I01 file slice issues — PILOT S01+S06 then waits for supervisor go-ahead; review the two-part body format "For people" / "For AI agents" and sub-issue linking before saying go), events (R01 spike #4), obs (R02 spike #11), platform (R03 docs/plan/platform.md to answer the architecture open questions).
+- Risk to tell the user: slices may change once the service split is decided; the pilot gate limits rework.
 - Decision page server on 127.0.0.1:63201 may still be running (impeccable daemon); harmless.
 
 ## In progress
