@@ -91,4 +91,4 @@ Stream rules: one stream per producing service (`events:todo`), one consumer gro
 
 - Confirm the provisional calls above with the user.
 - Thumbnail result path: worker publishes `attachment.thumbnail_ready` or calls the media service?
-- Pooler mode for CloudNativePG (session vs transaction) given River's `LISTEN/NOTIFY`.
+- Settled: River and the relay connect straight to the CloudNativePG `rw` service, not PgBouncer, so `LISTEN/NOTIFY` works. Relay choice settled: one active relay per service via a Postgres advisory lock. Unmeasured items go to the S01b and S15 slices.
