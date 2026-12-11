@@ -5,6 +5,9 @@
 |---|---|---|---|
 | /Users/apple/Projects/conventions (docs, families.txt, INDEX.md; not bin/conv; no commits yet) | builder1 | conv batch 1 | 2026-12-11 |
 | .claude/fleet/notes/C01-coordinator.md, reports/C01-*.md | coordinator | C01 | 2026-12-11 |
+| ~/Projects/conventions/bin/conv | builder1 | conv detection | 2026-12-11 |
+| docs/ports.md | builder2 | S01 Local platform (#24) ports | 2026-12-11 |
+| docs/plan/testing.md, features/ | builder3 | Gherkin setup (#6), S01 Gherkin (#25) | 2026-12-11 |
 
 ## Log
 - 2026-12-11 start. Hello to builder1–3: all three replied (delivery works both ways). builder2 = `todo-builder2 [fc1db4]` (an offline duplicate row exists).
@@ -13,4 +16,10 @@
 - Finding: `conv cards` detects languages only from a hardcoded extension list in bin/conv. .feature, k8s/Helm yaml, Tiltfile, .dbml, .proto, k6 js, GH Actions yml are not detected, so the gate passes silently. Asked supervisor (options: extend bin/conv / project override / manual).
 - Conventions repo is dirty with other projects' edits; builder1 writes but does not commit until supervisor sets policy.
 - Asked supervisor: library picks (go-redis v9, golang-jwt/v5, x/crypto hash), and board conflict "Valkey + MinIO in Docker" vs platform.md (all in k3d, SeaweedFS). Default: follow platform.md.
+- Supervisor answers: libs = go-redis v9, golang-jwt/jwt v5, argon2id via x/crypto; SeaweedFS chart picked in S01. platform.md holds (all in k3d, SeaweedFS, no compose). conv detection + conventions-repo commits: with the user; until then builder1 writes, no commits, no bin/conv.
+- User decided: builder1 extends bin/conv detection (check a non-todo repo before/after); builder1 commits own docs + bin/conv in conventions repo by path, no push, never INDEX.md/families.txt/other dirty files. Passed to builder1; claim extended to bin/conv.
+- builder1 seam ~155k: conventions 678c79f (gherkin, k3d, kubernetes, kustomize docs; committed with user's identity from todo repo since conventions repo has none). Handover 7616992. Asked supervisor to reset it. Batch 1 left: helm-values doc, bin/conv detection, report, gap list.
+- builder1 reset by supervisor. Issue numbers now: S01 Local platform #24 (stages #25 Gherkin, #26 OpenAPI, #27 DBML, #28 e2e, #29 impl), S02 #30, S03 #36, S04 #42, S05 #48, S06 #18; #12 → S01b after refresh. Bodies are placeholders: don't edit bodies until todo-issues reports done; comments OK.
+- Assigned: builder2 docs/ports.md; builder3 #6 (plan first) then #25; builder1 batch 2 priority Tilt, CNPG, cert-manager (S01 needs them), batch 3 DBML, buf/proto/grpc, go-kit.
+- Gate for S01 impl (#29): needs helm-values, Tilt, CNPG docs + conv detection.
 - Push rule for me: run `git log origin/main..main` before each push; only push verified commits.
