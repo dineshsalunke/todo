@@ -1,6 +1,6 @@
 # Features
 
-Agreed in the v1 brainstorm. The milestone split at the end is a **proposal** until confirmed.
+Agreed in the v1 brainstorm, including the milestone split at the end.
 
 ## Accounts and access
 - Sign up and log in with email and password. Passwords are hashed.
@@ -28,14 +28,16 @@ Agreed in the v1 brainstorm. The milestone split at the end is a **proposal** un
 ## Attachments (media)
 - Attach images, videos, documents and other files to a todo.
 - Limits: **at most 10 files and 100 MB in total per todo.**
+- Allowed types: **media (images, videos) and documents** only. Everything else is rejected.
 - Files are stored in **MinIO** (S3-compatible). SQLite keeps only the details (name, type, size, owner, storage key).
 - Uploads and downloads use **pre-signed links**: the API hands out a short-lived link, and the client sends the file straight to MinIO.
 - **Thumbnails** for images and videos are made in the background by the job queue. Video thumbnails need ffmpeg in the worker.
 - List, download and delete a todo's attachments.
 
 ## Sharing
-- An owner can share a **todo** or a **whole project** with other users.
+- An owner can share a **todo** or a **whole project** with any registered user, **by invite**.
 - Each share has a role: **view** or **edit**.
+- A todo inside a project is shared only through its project, never on its own.
 - The owner can see who something is shared with, change the role and stop sharing.
 - Shared todos and projects show up for the people they are shared with.
 
@@ -46,7 +48,7 @@ Agreed in the v1 brainstorm. The milestone split at the end is a **proposal** un
 - **Cursor pagination** on every list endpoint.
 
 ## Due-date reminders
-- Send a reminder ahead of a todo's due date, using a **lead time** (for example, 1 hour before).
+- Send a reminder ahead of a todo's due date, using the user's **lead time**: a per-user default of **15 minutes**, which the user can change.
 - Built on a **notifier abstraction** (one interface, many channels), so new channels can be added later.
 - First channels: **webhook** and **log**.
 - Run through the job queue (see the job queue research spike).
@@ -78,9 +80,4 @@ Agreed in the v1 brainstorm. The milestone split at the end is a **proposal** un
 | **M3 Media** | Attachments on MinIO, pre-signed links, image and video thumbnails | Adds MinIO and ffmpeg, the heaviest new pieces. Reuses the job queue from M1. |
 | **M4 Recurring** | Daily and weekly recurring todos | Good to have. |
 
-## Still to decide
-- Milestone split above: agree, or move things?
-- Sharing: who can something be shared with? Any registered user, found by email?
-- Sharing: if a todo is in a shared project, can it also be shared on its own?
-- Attachments: does "10 files and 100 MB" apply per todo? Any file types to block?
-- Reminders: is the lead time set per todo, per user (a default), or both?
+Milestone split agreed.
