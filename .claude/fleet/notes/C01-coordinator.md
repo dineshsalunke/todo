@@ -6,7 +6,8 @@
 | /Users/apple/Projects/conventions (docs, families.txt, INDEX.md; not bin/conv; no commits yet) | builder1 | conv batch 1 | 2026-12-11 |
 | .claude/fleet/notes/C01-coordinator.md, reports/C01-*.md | coordinator | C01 | 2026-12-11 |
 | ~/Projects/conventions/bin/conv | builder1 | conv detection | 2026-12-11 |
-| features/identity/ (not sign-up.feature) | builder3 | S03 Gherkin (#37) | 2026-12-11 |
+| features/identity/ (new files only) | builder3 | S04 Gherkin (#43) | 2026-12-11 |
+| features/edge/ (move of access-token-auth.feature) | builder3 | #37 fix | 2026-12-11 |
 | go.mod, go.sum, test/e2e/platform/** | builder2 | S01 e2e (#28) | 2026-12-11 |
 
 ## Log
@@ -37,3 +38,7 @@
 - Resumed after /clear (new session, re-registered). #31 a50da5a reviewed vs US-01 (10 scenarios, all @US-01; 2 assumptions kept, told supervisor), pushed …72c2a21, closed.
 - conv batch 2 verified: conventions 5c56dd5 (tilt), c10cd59 (cnpg, cert-manager, detection); `conv lint` ok. Install order cert-manager → CNPG ≥1.30 → Barman plugin → ObjectStore+Cluster; posted on #29 with fixed names.
 - builder2 #28 approved (board: go.mod created in #28, builder2 owns until S01b). builder3 → #37 S03 Gherkin. Installs still unanswered → #29 blocked.
+- OpenAPI doc de97353 verified (`conv lint` ok). Picks 3.1.1 on oapi-codegen README only [inferred]: #7 setup must run oapi-codegen on a 3.1 sample and pick a spec linter (Redocly/Spectral).
+- #37 663869d reviewed vs US-02: approved, 4 assumptions told to supervisor. access-token-auth.feature → features/edge/ (testing.md: area = owning service; middleware in edge). Push + close #37 after the move.
+- builder1 at seam 148k (handover 179d941); asked supervisor to reset. Resumes buf/proto/grpc, DBML, go-kit.
+- builder3 → #43 S04 Gherkin after the move.
