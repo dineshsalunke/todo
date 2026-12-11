@@ -53,3 +53,8 @@
 - packages/go/github.com/go-kit/kit.md (GKT, 17 rules). Sources: gokit.io FAQ, pkg.go.dev endpoint/transport docs, go doc on v0.13.0 (signatures checked). go-kit/examples source files were 404 in our fetch.
 - Unverified: nothing compiled; maintenance status inferred from the last tag (2023-05-29) only; GKT-14 (business errors vs breakers) is a judgement from the FAQ.
 - Batch 3 complete. Remaining "later" list in the handover is unassigned.
+
+## Batch 4 group 1: Valkey + SeaweedFS values, kubeconform
+- helm-values.md: HLM-16..21 (Valkey, SeaweedFS storage, affinity, S3 auth, buckets, resources); kubernetes.md: K8S-19, K8S-20 (kubeconform, CRD schemas). No new doc: kubeconform has no file to trigger a doc, so it lives in kubernetes.md.
+- Sources: seaweedfs chart 4.57.0 (README, Chart.yaml, first ~40k of values.yaml), kubeconform README.
+- Unverified: helm and kubeconform not installed; seaweedfs S3 section of values.yaml only read as a summary (README shows `filer.s3`, values shows top-level `s3.credentials`); datree catalog coverage of CNPG and cert-manager kinds; Valkey key names beyond auth.usersExistingSecret/persistence; resource numbers are placeholders.
